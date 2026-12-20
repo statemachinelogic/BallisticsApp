@@ -105,7 +105,9 @@ test("exports contain provenance, table, and estimate statements", () => {
     range: (row.rangeM / 0.9144).toFixed(1),
     drop: (row.dropM / 0.0254).toFixed(1),
     elevation: row.elevation.toFixed(1),
+    elevationClicks: String(Math.round(row.elevation / 0.25)),
     windHold: "",
+    windClicks: "",
     velocity: (row.velocityMps / 0.3048).toFixed(0),
     energy: "1",
     timeS: row.timeS.toFixed(3),
@@ -122,6 +124,8 @@ test("exports contain provenance, table, and estimate statements", () => {
   }
   assert.ok(xlsx.length > 100);
   assert.equal(csv.includes("weather_coordinates,"), true);
+  assert.match(csv, /elev_clicks/);
+  assert.match(pdf, /ElevClicks/);
 });
 
 test("empty manual humidity defaults to 50 percent", () => {
@@ -189,4 +193,5 @@ test("csv formula prefixes and html escaping", () => {
   assert.equal(isCalculationInput("zeroRange"), true);
   assert.equal(isCalculationInput("omitCoordinates"), false);
   assert.equal(isCalculationInput("profileName"), false);
+  assert.equal(isCalculationInput("clickValue"), false);
 });

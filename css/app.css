@@ -22,7 +22,15 @@ body {
   color: var(--ink);
   background: var(--bg);
 }
-.banner, main { max-width: 1100px; margin: 0 auto; padding: 1rem; }
+.banner, main { max-width: 1280px; margin: 0 auto; padding: 1rem; }
+.unit-suffix {
+  display: inline-block;
+  min-width: 2.2rem;
+  margin-left: 0.25rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
 .disclaimer, .help { color: var(--muted); }
 .panel {
   background: var(--panel);
@@ -117,9 +125,21 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   max-width: 100%;
   border: 1px solid var(--line);
 }
-table { width: 100%; border-collapse: collapse; margin: 0; min-width: 640px; }
-th, td { border: 1px solid var(--line); padding: 0.28rem 0.38rem; text-align: right; white-space: nowrap; font-size: 0.92rem; }
+table { width: 100%; border-collapse: collapse; margin: 0; min-width: 0; }
+th, td { border: 1px solid var(--line); padding: 0.22rem 0.28rem; text-align: right; white-space: nowrap; font-size: 0.86rem; }
 th { background: #f0eee8; position: sticky; top: 0; z-index: 1; }
+th:first-child, td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: #fff;
+  text-align: left;
+}
+th:first-child { z-index: 3; background: #f0eee8; }
+tbody tr:nth-child(even) td:first-child { background: var(--stripe); }
+tbody tr.zero td:first-child { background: var(--zero); }
+tbody tr.transonic td:first-child { background: var(--transonic); }
+tbody tr.subsonic td:first-child { background: var(--subsonic); }
 tbody tr:nth-child(even) td { background: var(--stripe); }
 tbody tr.zero td,
 tbody tr.zero:nth-child(even) td { background: var(--zero); font-weight: 600; }

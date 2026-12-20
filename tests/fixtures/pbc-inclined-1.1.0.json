@@ -1,0 +1,22 @@
+{
+  "solver": "py-ballisticcalc 3.1.1",
+  "note": "Independent Engine 1.1.0 inclined reference. Zero is solved on a level line of sight, then the bore is rotated by a 30° look angle. Samples are interpolated onto line-of-sight range. Drop is positive below the line of sight. py-ballisticcalc varies density with altitude.",
+  "load": {
+    "caliberIn": 0.308,
+    "weightGr": 168,
+    "dragModel": "G1",
+    "bc": 0.475,
+    "mvMps": 823,
+    "sightHeightIn": 1.5,
+    "zeroYd": 100,
+    "lookAngleDeg": 30,
+    "atmosphere": "ICAO sea level"
+  },
+  "rows": [
+    { "rangeYd": 100, "dropIn": -0.4865, "velocityFps": 2508.548, "timeS": 0.11540 },
+    { "rangeYd": 200, "dropIn": 2.4381, "velocityFps": 2325.471, "timeS": 0.23955 },
+    { "rangeYd": 300, "dropIn": 11.0306, "velocityFps": 2150.663, "timeS": 0.37379 },
+    { "rangeYd": 400, "dropIn": 26.0787, "velocityFps": 1983.857, "timeS": 0.51899 },
+    { "rangeYd": 500, "dropIn": 48.8970, "velocityFps": 1825.638, "timeS": 0.67672 }
+  ]
+}

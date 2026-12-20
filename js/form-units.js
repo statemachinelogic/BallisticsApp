@@ -50,6 +50,7 @@ export const NON_CALCULATION_INPUT_IDS = new Set([
   "longitude",
   "windClock",
   "loadPreset",
+  "clickValue",
 ]);
 
 export function isCalculationInput(id) {

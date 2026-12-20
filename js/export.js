@@ -149,15 +149,15 @@ export function buildPdf(result, displayRows, options = {}) {
     ...header.map(([k, v]) => `${k}: ${v}`),
     "",
     wind
-      ? `Range(${du}) Drop(${dropU}) Come-up(${result.angularUnit}) Wind(${result.angularUnit}) Vel(${vu}) Energy(${eu}) TOF(s)`
-      : `Range(${du}) Drop(${dropU}) Come-up(${result.angularUnit}) Vel(${vu}) Energy(${eu}) TOF(s)`,
+      ? `Range(${du}) Drop(${dropU}) Come-up(${result.angularUnit}) ElevClicks Wind(${result.angularUnit}) WindClicks Vel(${vu}) Energy(${eu}) TOF(s)`
+      : `Range(${du}) Drop(${dropU}) Come-up(${result.angularUnit}) ElevClicks Vel(${vu}) Energy(${eu}) TOF(s)`,
   ];
   for (const row of displayRows) {
-    const mark = row.isZeroRow ? " ZERO" : "";
+    const mark = row.isZeroRow ? (row.zeroLabel ? ` ${row.zeroLabel}` : " ZERO") : "";
     lines.push(
       wind
-        ? `${row.range}  ${row.drop}  ${row.elevation}  ${row.windHold}  ${row.velocity}  ${row.energy}  ${row.timeS}${mark}`
-        : `${row.range}  ${row.drop}  ${row.elevation}  ${row.velocity}  ${row.energy}  ${row.timeS}${mark}`,
+        ? `${row.range}  ${row.drop}  ${row.elevation}  ${row.elevationClicks || ""}  ${row.windHold}  ${row.windClicks || ""}  ${row.velocity}  ${row.energy}  ${row.timeS}${mark}`
+        : `${row.range}  ${row.drop}  ${row.elevation}  ${row.elevationClicks || ""}  ${row.velocity}  ${row.energy}  ${row.timeS}${mark}`,
     );
   }
 

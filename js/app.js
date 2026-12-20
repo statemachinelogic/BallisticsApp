@@ -224,6 +224,47 @@ function syncUnitToggles() {
   $("angularMoa").classList.toggle("is-active", field("angularUnit") !== "MIL");
   $("angularMil").classList.toggle("is-active", field("angularUnit") === "MIL");
   $("unitPreset").value = metric ? "metric" : us ? "us" : "custom";
+  syncClickOptions();
+  syncUnitLabels();
+}
+
+const UNIT_LABELS = {
+  yd: "yd", ft: "ft", m: "m",
+  in: "in", cm: "cm", mm: "mm",
+  gr: "gr", g: "g",
+  fps: "ft/s", mps: "m/s",
+  mph: "mph", kmh: "km/h", knots: "knots",
+  F: "°F", C: "°C",
+  inHg: "inHg", hPa: "hPa", psi: "psi",
+};
+
+function syncUnitLabels() {
+  document.querySelectorAll("[data-unit]").forEach((el) => {
+    const unit = field(el.getAttribute("data-unit"));
+    el.textContent = UNIT_LABELS[unit] || unit;
+  });
+}
+
+function syncClickOptions() {
+  const unit = field("angularUnit") === "MIL" ? "MIL" : "MOA";
+  const select = $("clickValue");
+  const current = select.value;
+  [...select.options].forEach((opt) => {
+    const match = opt.getAttribute("data-angular") === unit;
+    opt.hidden = !match;
+    opt.disabled = !match;
+  });
+  const visible = [...select.options].filter((opt) => !opt.disabled);
+  if (!visible.some((opt) => opt.value === current)) {
+    select.value = visible[0]?.value || (unit === "MIL" ? "0.1" : "0.25");
+  }
+}
+
+function rerenderClicks() {
+  if (!state.lastResult) return;
+  const form = readForm();
+  state.displayRows = displayRowsFrom(state.lastResult, form);
+  renderResult(state.lastResult, form);
 }
 
 function clickStep(form) {
@@ -352,6 +393,9 @@ function displayRowsFrom(result, form) {
     timeS: formatTof(row.timeS),
     mach: row.mach,
     isZeroRow: row.isZeroRow,
+    zeroLabel: row.isZeroRow
+      ? (Math.abs(Number(form.shootingAngle || 0)) > 0.05 ? "LEVEL ZERO" : "ZERO")
+      : "",
   }));
 }
 
@@ -368,8 +412,12 @@ function renderResult(result, form) {
   const clickLabel = form.angularUnit === "MIL" ? `${click} MIL` : `${click} MOA`;
   const rowsHtml = result.rows.map((row, i) => {
     const d = state.displayRows[i];
+    const inclined = Math.abs(Number(form.shootingAngle || 0)) > 0.05;
+    const zeroBadge = row.isZeroRow
+      ? ` <span class="zero-label">${inclined ? "level zero" : "zero"}</span>`
+      : "";
     return `<tr class="${rowClass(row)}">
-      <td>${d.range}${row.isZeroRow ? ' <span class="zero-label">zero</span>' : ""}</td>
+      <td>${d.range}${zeroBadge}</td>
       <td>${d.drop}</td>
       <td>${d.elevation}</td>
       <td>${d.elevationClicks}</td>
@@ -398,8 +446,9 @@ function renderResult(result, form) {
       <div class="kpi"><span class="k">Max wind</span><span class="v">${wind ? `${maxWind.windHold || "0"}` : "none"}</span></div>
     </div>
     <div class="chart-wrap">${chart}</div>
+    <p class="help">Chart drop is signed: negative is above the line of sight, positive is below. Bullet drift is physical displacement: + Right / − Left. A 3 o’clock wind drifts the bullet left, and the table hold is to the right.</p>
     <h3>Range table</h3>
-    <p class="help">Drop is relative to the line of sight. Positive drop is below the line of sight. Come-up clicks use ${escapeHtml(clickLabel)}. Ranges are ${form.distanceBasis === "horizontal" ? "horizontal" : "line-of-sight"}.</p>
+    <p class="help">Drop is relative to the line of sight. Positive drop is below the line of sight. Come-up clicks use ${escapeHtml(clickLabel)}. Ranges are ${form.distanceBasis === "horizontal" ? "horizontal" : "line-of-sight"}.${Math.abs(Number(form.shootingAngle || 0)) > 0.05 ? " On an inclined shot the level-zero range is marked “level zero”; drop at that range is not necessarily zero." : ""}</p>
     <div class="legend">
       <span class="lg-zero">Zero row</span>
       <span class="lg-transonic">Transonic, Mach &lt; 1.2</span>
@@ -544,11 +593,11 @@ function drawCardImage() {
   lines.forEach((line, i) => ctx.fillText(line, 24, 32 + i * 22));
   let y = 230;
   ctx.font = "14px sans-serif";
-  ctx.fillText(`Range (${form.distanceUnit || ""})    Drop (${form.sightUnit || ""})    Come-up (${form.angularUnit || ""})    Wind    Velocity (${form.velocityUnit || ""})    Energy (${form.energyUnit || ""})    TOF (s)`, 24, y);
+  ctx.fillText(`Range (${form.distanceUnit || ""})    Drop (${form.sightUnit || ""})    Come-up (${form.angularUnit || ""})    Elev clicks    Wind    Wind clicks    Velocity (${form.velocityUnit || ""})    Energy (${form.energyUnit || ""})    TOF (s)`, 24, y);
   y += rowH;
   for (const row of rows) {
-    const mark = row.isZeroRow ? "  ZERO" : "";
-    ctx.fillText(`${row.range}    ${row.drop}    ${row.elevation}    ${row.windHold || "-"}    ${row.velocity}    ${row.energy}    ${row.timeS}${mark}`, 24, y);
+    const mark = row.zeroLabel ? `  ${row.zeroLabel}` : "";
+    ctx.fillText(`${row.range}    ${row.drop}    ${row.elevation}    ${row.elevationClicks || "-"}    ${row.windHold || "-"}    ${row.windClicks || "-"}    ${row.velocity}    ${row.energy}    ${row.timeS}${mark}`, 24, y);
     y += rowH;
   }
   return canvas;
@@ -682,8 +731,7 @@ function switchPreset(preset) {
 
 function switchAngular(unit) {
   $("angularUnit").value = unit;
-  if (unit === "MIL" && Number(field("clickValue")) >= 0.125) $("clickValue").value = "0.1";
-  if (unit === "MOA" && Number(field("clickValue")) <= 0.1) $("clickValue").value = "0.25";
+  syncClickOptions();
   clearResults();
   showValidation();
   persist();
@@ -692,6 +740,11 @@ function switchAngular(unit) {
 function bind() {
   document.querySelectorAll("#inputs-panel input, #inputs-panel select").forEach((el) => {
     el.addEventListener("input", () => {
+      if (el.id === "clickValue") {
+        rerenderClicks();
+        persist();
+        return;
+      }
       if (!isCalculationInput(el.id)) {
         persist();
         return;

@@ -42,22 +42,26 @@ function assertDrop(result, rangeYd, expectedIn, tolIn, label) {
   return row;
 }
 
-test("S1 .308 G1 ICAO matches the audit solvers within 0.5 in", () => {
+// Named independent solvers are the Round 2 live audit values.
+// ICAO / G1-G7 cases use ShootersCalculator.com, which matched this engine most closely.
+// Custom atmosphere cases use ZimaBallistics, the audit solver that accepted station pressure and humidity.
+
+test("S1 .308 G1 ICAO vs ShootersCalculator.com", () => {
   const out = calculateTrajectory(imperial());
   assert.equal(out.ok, true, out.error);
-  assertDrop(out.result, 500, 63.34, 0.5, "S1");
-  const row = assertDrop(out.result, 1000, 411.96, 0.5, "S1");
-  assert.ok(Math.abs(Math.abs(row.lateralM / inch) - 100.91) <= 0.5);
-  assert.ok(Math.abs(row.velocityMps / fps - 1204) <= 3);
+  assertDrop(out.result, 500, 63.34, 0.05, "S1");
+  const row = assertDrop(out.result, 1000, 411.99, 0.05, "S1");
+  assert.ok(Math.abs(Math.abs(row.lateralM / inch) - 100.93) <= 0.10);
+  assert.ok(Math.abs(row.velocityMps / fps - 1204) <= 1);
 });
 
-test("S2 .308 G7 ICAO matches the audit solvers within 0.5 in", () => {
+test("S2 .308 G7 ICAO vs ShootersCalculator.com", () => {
   const out = calculateTrajectory(imperial({ dragModel: "G7", ballisticCoefficient: 0.243 }));
   assert.equal(out.ok, true, out.error);
-  assertDrop(out.result, 1000, 432.03, 0.5, "S2");
+  assertDrop(out.result, 1000, 432.02, 0.08, "S2");
 });
 
-test("S3 .22 LR subsonic matches the audit solvers within 0.5 in", () => {
+test("S3 .22 LR subsonic vs ShootersCalculator.com", () => {
   const out = calculateTrajectory(imperial({
     zeroRangeM: 50 * yd,
     bulletDiameterM: 0.223 * inch,
@@ -68,10 +72,10 @@ test("S3 .22 LR subsonic matches the audit solvers within 0.5 in", () => {
     stepM: 50 * yd,
   }));
   assert.equal(out.ok, true, out.error);
-  assertDrop(out.result, 300, 157.15, 0.5, "S3");
+  assertDrop(out.result, 300, 157.11, 0.08, "S3");
 });
 
-test("S4 .300 BLK subsonic matches the audit solvers within 0.5 in", () => {
+test("S4 .300 BLK subsonic vs ShootersCalculator.com", () => {
   const out = calculateTrajectory(imperial({
     sightHeightM: 2.5 * inch,
     bulletMassKg: 220 * gr,
@@ -81,10 +85,10 @@ test("S4 .300 BLK subsonic matches the audit solvers within 0.5 in", () => {
     stepM: 50 * yd,
   }));
   assert.equal(out.ok, true, out.error);
-  assertDrop(out.result, 300, 99.42, 0.5, "S4");
+  assertDrop(out.result, 300, 99.42, 0.05, "S4");
 });
 
-test("S5 .223 Rem 45 degree wind matches the audit solvers within 0.5 in", () => {
+test("S5 .223 Rem 45 degree wind vs BallisticCalculator.com", () => {
   const out = calculateTrajectory(imperial({
     zeroRangeM: 200 * yd,
     sightHeightM: 2.5 * inch,
@@ -97,10 +101,11 @@ test("S5 .223 Rem 45 degree wind matches the audit solvers within 0.5 in", () =>
     windDirectionDeg: 45,
   }));
   assert.equal(out.ok, true, out.error);
-  assertDrop(out.result, 800, 224.09, 0.5, "S5");
+  // BallisticCalculator.com uses the same 0° = headwind convention as this engine.
+  assertDrop(out.result, 800, 224.13, 0.10, "S5");
 });
 
-test("S6 6.5 Creedmoor G7 matches the audit solvers within 0.5 in", () => {
+test("S6 6.5 Creedmoor G7 vs ShootersCalculator.com", () => {
   const out = calculateTrajectory(imperial({
     bulletDiameterM: 0.264 * inch,
     bulletMassKg: 140 * gr,
@@ -110,10 +115,10 @@ test("S6 6.5 Creedmoor G7 matches the audit solvers within 0.5 in", () => {
     windSpeedMps: 20 * mph,
   }));
   assert.equal(out.ok, true, out.error);
-  assertDrop(out.result, 1000, 319.45, 0.5, "S6");
+  assertDrop(out.result, 1000, 319.45, 0.05, "S6");
 });
 
-test("S7 .338 Lapua ELR matches the audit solvers within 0.5 in", () => {
+test("S7 .338 Lapua ELR vs ShootersCalculator.com", () => {
   const out = calculateTrajectory(imperial({
     zeroRangeM: 300 * yd,
     sightHeightM: 2.0 * inch,
@@ -125,10 +130,10 @@ test("S7 .338 Lapua ELR matches the audit solvers within 0.5 in", () => {
     maxRangeM: 1500 * yd,
   }));
   assert.equal(out.ok, true, out.error);
-  assertDrop(out.result, 1500, 722.84, 0.5, "S7");
+  assertDrop(out.result, 1500, 722.86, 0.10, "S7");
 });
 
-test("S8 hot humid high altitude matches the audit solvers within 0.5 in", () => {
+test("S8 hot humid high altitude vs ZimaBallistics", () => {
   const out = calculateTrajectory(imperial({
     bulletDiameterM: 0.264 * inch,
     bulletMassKg: 140 * gr,
@@ -143,10 +148,10 @@ test("S8 hot humid high altitude matches the audit solvers within 0.5 in", () =>
     altitudeM: 6000 * 0.3048,
   }));
   assert.equal(out.ok, true, out.error);
-  assertDrop(out.result, 1000, 280.00, 0.5, "S8");
+  assertDrop(out.result, 1000, 280.00, 0.05, "S8");
 });
 
-test("S9 freezing dense air matches the audit solvers within 0.5 in", () => {
+test("S9 freezing dense air vs ShootersCalculator.com", () => {
   const out = calculateTrajectory(imperial({
     atmosphereMode: "manual",
     temperatureK: ((-10 - 32) * 5) / 9 + 273.15,
@@ -156,20 +161,20 @@ test("S9 freezing dense air matches the audit solvers within 0.5 in", () => {
     altitudeM: 0,
   }));
   assert.equal(out.ok, true, out.error);
-  assertDrop(out.result, 1000, 460.32, 0.5, "S9");
+  assertDrop(out.result, 1000, 460.36, 0.05, "S9");
 });
 
-test("S10 +30 degree uphill aligns with industry-standard solvers", () => {
+test("S10 +30 degree uphill vs Berger Bullets", () => {
   const out = calculateTrajectory(imperial({ maxRangeM: 800 * yd, shootingAngleDeg: 30 }));
   assert.equal(out.ok, true, out.error);
   const row = rowAt(out.result, 800 * yd);
   const dropIn = row.dropM / inch;
   const vel = row.velocityMps / fps;
-  assert.ok(dropIn > 186.5 && dropIn < 190.2, `S10 drop ${dropIn.toFixed(2)} outside solver band`);
-  assert.ok(vel > 1400 && vel < 1410, `S10 velocity ${vel.toFixed(1)} should reflect thinner uphill air`);
+  assert.ok(Math.abs(dropIn - 188.49) <= 0.20, `S10 drop ${dropIn.toFixed(2)} vs Berger 188.49`);
+  assert.ok(Math.abs(vel - 1406) <= 3, `S10 velocity ${vel.toFixed(1)} vs Berger 1406`);
 });
 
-test("S11 -20 degree downhill aligns with industry-standard solvers", () => {
+test("S11 -20 degree downhill vs ZimaBallistics", () => {
   const out = calculateTrajectory(imperial({
     sightHeightM: 1.75 * inch,
     bulletMassKg: 190 * gr,
@@ -183,11 +188,11 @@ test("S11 -20 degree downhill aligns with industry-standard solvers", () => {
   const row = rowAt(out.result, 800 * yd);
   const dropIn = row.dropM / inch;
   const vel = row.velocityMps / fps;
-  assert.ok(dropIn > 150.4 && dropIn < 152.0, `S11 drop ${dropIn.toFixed(2)} outside solver band`);
-  assert.ok(vel > 1670 && vel < 1682, `S11 velocity ${vel.toFixed(1)} should reflect denser downhill air`);
+  assert.ok(Math.abs(dropIn - 151.0) <= 0.15, `S11 drop ${dropIn.toFixed(2)} vs Zima 151.0`);
+  assert.ok(Math.abs(vel - 1676) <= 3, `S11 velocity ${vel.toFixed(1)} vs Zima 1676`);
 });
 
-test("S12 full metric 6.5 CM matches the audit solvers", () => {
+test("S12 full metric 6.5 CM vs ZimaBallistics", () => {
   const out = calculateTrajectory({
     zeroRangeM: 100,
     sightHeightM: 0.04,
@@ -213,9 +218,9 @@ test("S12 full metric 6.5 CM matches the audit solvers", () => {
   });
   assert.equal(out.ok, true, out.error);
   const row = rowAt(out.result, 1000);
-  assert.ok(Math.abs(row.dropM * 100 - 1025.79) <= 1.27, `S12 drop ${row.dropM * 100} cm`);
-  assert.ok(Math.abs(Math.abs(row.lateralM) * 100 - 239.79) <= 1.27);
-  assert.ok(Math.abs(row.velocityMps - 424.0) <= 1);
+  assert.ok(Math.abs(row.dropM * 100 - 1025.8) <= 0.20, `S12 drop ${row.dropM * 100} cm`);
+  assert.ok(Math.abs(Math.abs(row.lateralM) * 100 - 239.8) <= 0.20);
+  assert.ok(Math.abs(row.velocityMps - 424.0) <= 0.3);
 });
 
 test("250-row grid with zero on a step is accepted", () => {
