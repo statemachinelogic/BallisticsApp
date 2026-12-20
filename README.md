@@ -1,3 +1,29 @@
-# New repo
+# Trajectory calculator
 
-This repo was created by a Cursor cloud agent.
+Local-first 3DOF trajectory calculator. It estimates where a bullet is expected to be at chosen distances. It is not a firing solution.
+
+## Run on localhost
+
+```bash
+npm start
+```
+
+Then open [http://127.0.0.1:8080](http://127.0.0.1:8080). The server binds to the local machine only.
+
+Calculation works with no network after the files are present. Weather fetch needs the network at the moment of the fetch. Manual weather and ICAO standard work offline.
+
+## Tests
+
+```bash
+npm test
+```
+
+## Same static files later
+
+The production artifact is this static tree: `index.html`, `css/`, `js/`, and `engine/`. A later host only needs to serve those files over HTTPS, with a Content Security Policy that allows the app and the Open-Meteo origins. Version 1 is not published to a public domain.
+
+## Documentation
+
+- `docs/build-decisions.md` — open choices recorded for this build
+- `docs/engine.md` — engine contract
+- `docs/reference-cases.md` — named reference cases and tolerances

@@ -1,0 +1,11 @@
+{
+  "name": "ballistics-calculator",
+  "version": "1.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Local-first 3DOF trajectory calculator",
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "test": "node --test tests/*.test.js"
+  }
+}

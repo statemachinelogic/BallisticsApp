@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <title>Trajectory calculator</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="banner">
+    <h1>Trajectory calculator</h1>
+    <p class="disclaimer">This is a trajectory calculator, not a firing solution. Displayed numbers are calculated estimates. Spin drift and Coriolis are not included.</p>
+  </header>
+
+  <main>
+    <section class="panel" id="inputs-panel">
+      <h2>Inputs</h2>
+      <p class="help">Defaults are starting points, not a recommendation for a cartridge. Replace them with your rifle and load.</p>
+
+      <div class="grid">
+        <fieldset>
+          <legend>Units</legend>
+          <label>Preset
+            <select id="unitPreset">
+              <option value="custom">Custom</option>
+              <option value="us">US customary</option>
+              <option value="metric">Metric</option>
+              <option value="mixed">Mixed (yards, inches, °F, inHg, mph)</option>
+            </select>
+          </label>
+          <label>Distance
+            <select id="distanceUnit">
+              <option value="yd">yards</option>
+              <option value="ft">feet</option>
+              <option value="m">metres</option>
+            </select>
+          </label>
+          <label>Angular adjustment
+            <select id="angularUnit">
+              <option value="MOA">MOA (true minute of angle, 1/60 degree)</option>
+              <option value="MIL">milliradian (1/1000 of the distance)</option>
+            </select>
+          </label>
+          <label>Velocity <select id="velocityUnit"><option value="fps">ft/s</option><option value="mps">m/s</option></select></label>
+          <label>Bullet weight <select id="weightUnit"><option value="gr">grains</option><option value="g">grams</option></select></label>
+          <label>Caliber <select id="caliberUnit"><option value="in">inches</option><option value="mm">millimetres</option></select></label>
+          <label>Sight, zero height, drop <select id="sightUnit"><option value="in">inches</option><option value="cm">centimetres</option></select></label>
+          <label>Temperature <select id="tempUnit"><option value="F">°F</option><option value="C">°C</option></select></label>
+          <label>Pressure <select id="pressureUnit"><option value="inHg">inHg</option><option value="hPa">hPa</option><option value="psi">psi</option></select></label>
+          <label>Wind speed <select id="windUnit"><option value="mph">mph</option><option value="mps">m/s</option><option value="kmh">km/h</option><option value="knots">knots</option></select></label>
+          <label>Energy <select id="energyUnit"><option value="ftlbf">foot-pounds</option><option value="J">joules</option></select></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Rifle, sight, and zero</legend>
+          <label>Rifle or barrel name <input id="rifleName" type="text" maxlength="80"></label>
+          <label>Zero range <input id="zeroRange" type="number" step="any" value="100"></label>
+          <p class="warn" data-warn="zeroRange"></p>
+          <label>Sight height <input id="sightHeight" type="number" step="any" value="1.5"></label>
+          <p class="warn" data-warn="sightHeight"></p>
+          <label>Zero height <input id="zeroHeight" type="number" step="any" value="0"></label>
+          <p class="help">Default 0 means zero on the point of aim.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Bullet and load</legend>
+          <label>Ammunition name <input id="ammunitionName" type="text" maxlength="80"></label>
+          <label>Caliber / diameter <input id="caliber" type="number" step="any"></label>
+          <p class="warn" data-warn="caliber"></p>
+          <label>Bullet weight <input id="weight" type="number" step="any"></label>
+          <p class="warn" data-warn="weight"></p>
+          <label>Drag model
+            <select id="dragModel">
+              <option value="G1">G1</option>
+              <option value="G7">G7</option>
+            </select>
+          </label>
+          <label>Ballistic coefficient <input id="bc" type="number" step="any"></label>
+          <p class="help">A BC is meaningless without G1 or G7. This calculator does not convert G1 to G7.</p>
+          <p class="warn" data-warn="bc"></p>
+          <label>Muzzle velocity <input id="mv" type="number" step="any"></label>
+          <p class="warn" data-warn="mv"></p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Shot and table</legend>
+          <label>Maximum range <input id="maxRange" type="number" step="any" value="500"></label>
+          <p class="warn" data-warn="maxRange"></p>
+          <label>Step size <input id="step" type="number" step="any" value="25"></label>
+          <div class="shortcuts">
+            <button type="button" data-step="10">10</button>
+            <button type="button" data-step="25">25</button>
+            <button type="button" data-step="50">50</button>
+            <button type="button" data-step="100">100</button>
+          </div>
+          <p class="warn" data-warn="step"></p>
+          <label>Shooting angle, degrees <input id="shootingAngle" type="number" step="any" value="0"></label>
+          <p class="warn" data-warn="shootingAngle"></p>
+          <label>Range basis
+            <select id="distanceBasis">
+              <option value="los">Line-of-sight range</option>
+              <option value="horizontal">Horizontal range</option>
+            </select>
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Wind</legend>
+          <label>Wind speed <input id="windSpeed" type="number" step="any" value="0"></label>
+          <p class="warn" data-warn="windSpeed"></p>
+          <label>Direction relative to the line of fire, degrees
+            <input id="windDirection" type="number" step="any" placeholder="0 headwind, 90 from right, 180 tailwind, 270 from left">
+          </label>
+          <p class="help">0° is a headwind from 12 o’clock. 90° is wind from the right. Weather-vane direction is not a confirmed shooting wind. Headwind and tailwind are included.</p>
+          <p class="warn" data-warn="windDirection"></p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Atmosphere</legend>
+          <label>Atmosphere mode
+            <select id="atmosphereMode">
+              <option value="icao">ICAO standard atmosphere</option>
+              <option value="manual">Manual weather</option>
+              <option value="confirmed-fetch">Fetched weather, confirmed</option>
+            </select>
+          </label>
+          <p id="icaoNote" class="help">ICAO standard is 15 °C, 1013.25 hPa, dry air. It is a standard atmosphere, not current conditions. Humidity default is 0%.</p>
+          <label>Temperature <input id="temperature" type="number" step="any" value="59"></label>
+          <p class="warn" data-warn="temperature"></p>
+          <label>Pressure <input id="pressure" type="number" step="any" value="29.92"></label>
+          <label>Pressure type
+            <select id="pressureType">
+              <option value="station">Station pressure</option>
+              <option value="sea-level">Sea-level pressure</option>
+            </select>
+          </label>
+          <p class="help">Station pressure is the absolute pressure at the firing point. If you enter station pressure, altitude is not applied again.</p>
+          <p class="warn" data-warn="pressure"></p>
+          <label>Humidity, percent <input id="humidity" type="number" step="any" value="50"></label>
+          <p class="help">Manual mode uses 50% humidity if the field is left at 50 or cleared. The result marks that default.</p>
+          <label>Altitude <input id="altitude" type="number" step="any" value="0"></label>
+          <label>Altitude unit <select id="altitudeUnit"><option value="ft">feet</option><option value="m">metres</option></select></label>
+          <p class="warn" data-warn="altitude"></p>
+          <p class="help">Density altitude is computed from the resolved atmosphere. It is not an input.</p>
+        </fieldset>
+      </div>
+
+      <fieldset>
+        <legend>Location weather</legend>
+        <p class="help">Search a place or enter coordinates. The place is shown before any fetch. Device location is used only if you ask. Fetched weather is a starting point and must be confirmed or edited. Weather wind is not a confirmed shooting wind.</p>
+        <label>Place name <input id="placeQuery" type="text"></label>
+        <button type="button" id="searchPlace">Search place</button>
+        <button type="button" id="useDeviceLocation">Use my location</button>
+        <div id="placeResults"></div>
+        <p id="selectedPlace">No place selected.</p>
+        <label>Latitude <input id="latitude" type="number" step="any"></label>
+        <label>Longitude <input id="longitude" type="number" step="any"></label>
+        <button type="button" id="fetchWeather">Fetch current weather</button>
+        <p id="weatherStatus" class="help"></p>
+        <div id="fetchedBox" hidden>
+          <p id="weatherWindNote"></p>
+          <label><input id="weatherConfirm" type="checkbox"> I confirm or have edited the atmosphere fields, and I have set wind relative to the shot if I am using wind.</label>
+          <label><input id="staleAccept" type="checkbox"> I accept cached weather older than 60 minutes.</label>
+        </div>
+        <p class="warn" data-warn="weatherConfirm"></p>
+        <div id="recentPlaces"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Saved profiles</legend>
+        <p class="help">Profiles stay in this browser and store the units they were saved with. Loading a profile converts those values into the units currently selected. A profile saved without units, or a corrupt profile, cannot be used to calculate.</p>
+        <label>Profile name <input id="profileName" type="text" maxlength="80"></label>
+        <button type="button" id="saveProfile">Save rifle and ammunition profile</button>
+        <label>Load profile <select id="profileSelect"></select></label>
+        <button type="button" id="loadProfile">Load profile</button>
+        <button type="button" id="deleteProfile">Delete profile</button>
+        <p class="warn" data-warn="profile"></p>
+      </fieldset>
+
+      <p class="warn" data-warn="storage"></p>
+      <p id="formErrors" class="error" role="alert"></p>
+      <button type="button" id="calculate" disabled>Calculate trajectory</button>
+      <button type="button" id="resetInputs">Reset inputs</button>
+    </section>
+
+    <section class="panel" id="results-panel" hidden>
+      <h2>Results</h2>
+      <div id="resultCard"></div>
+    </section>
+
+    <section class="panel" id="export-panel" hidden>
+      <h2>Export</h2>
+      <p>Exports are created on this device. If an export includes location, coordinates, or fetched weather, that information leaves the device inside the file.</p>
+      <label><input id="omitCoordinates" type="checkbox"> Omit precise coordinates, keep place name</label>
+      <label><input id="omitLocation" type="checkbox"> Omit location entirely</label>
+      <div class="shortcuts">
+        <button type="button" id="exportPdf">Export PDF</button>
+        <button type="button" id="exportCsv">Export CSV</button>
+        <button type="button" id="exportXlsx">Export Excel</button>
+        <button type="button" id="exportImage">Export image</button>
+        <button type="button" id="printCard">Print range card</button>
+      </div>
+      <p id="exportStatus" class="help"></p>
+    </section>
+
+    <section class="panel privacy">
+      <h2>Privacy</h2>
+      <p>Rifle inputs, results, profiles, and exports stay in this browser unless you share an export file. There is no account and no analytics. A weather fetch sends the selected location to Open-Meteo, which also sees normal network metadata such as IP address. Calculation inputs are not sent to Open-Meteo.</p>
+      <button type="button" id="clearData">Clear local data</button>
+    </section>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,267 @@
+{
+  "solver": "py-ballisticcalc",
+  "cases": {
+    "g1-level": {
+      "zeroExtraRad": 0.0011118147416233626,
+      "atmosphere": {
+        "densityMetric": 1.225521344728071,
+        "sosFps": 1116.4499224539381
+      },
+      "rows": [
+        {
+          "rangeYd": 100.0,
+          "dropIn": 1.492065697348134e-06,
+          "windageIn": 0.0,
+          "velocityFps": 2509.910013198521,
+          "timeS": 0.11524355419170396
+        },
+        {
+          "rangeYd": 200.0,
+          "dropIn": 4.028189452985904,
+          "windageIn": 0.0,
+          "velocityFps": 2327.573709946406,
+          "timeS": 0.23936668438278505
+        },
+        {
+          "rangeYd": 300.0,
+          "dropIn": 14.485748725598953,
+          "windageIn": 0.0,
+          "velocityFps": 2152.7766607814006,
+          "timeS": 0.3733903722397407
+        },
+        {
+          "rangeYd": 400.0,
+          "dropIn": 32.46048099597507,
+          "windageIn": 0.0,
+          "velocityFps": 1985.5999359307893,
+          "timeS": 0.5185016539958648
+        },
+        {
+          "rangeYd": 500.0,
+          "dropIn": 59.2728104823271,
+          "windageIn": 0.0,
+          "velocityFps": 1826.5778772488852,
+          "timeS": 0.6760464270134268
+        }
+      ]
+    },
+    "g7-level": {
+      "zeroExtraRad": 0.001114257851579481,
+      "atmosphere": {
+        "densityMetric": 1.225521344728071,
+        "sosFps": 1116.4499224539381
+      },
+      "rows": [
+        {
+          "rangeYd": 100.0,
+          "dropIn": 1.5124060257622283e-06,
+          "windageIn": 0.0,
+          "velocityFps": 2496.6676700897983,
+          "timeS": 0.11554658009836186
+        },
+        {
+          "rangeYd": 200.0,
+          "dropIn": 4.089032399084116,
+          "windageIn": 0.0,
+          "velocityFps": 2301.9768528192412,
+          "timeS": 0.2406897669344179
+        },
+        {
+          "rangeYd": 300.0,
+          "dropIn": 14.753425287334812,
+          "windageIn": 0.0,
+          "velocityFps": 2116.524030057876,
+          "timeS": 0.37661101293988436
+        },
+        {
+          "rangeYd": 400.0,
+          "dropIn": 33.19772446729297,
+          "windageIn": 0.0,
+          "velocityFps": 1939.9224288411388,
+          "timeS": 0.5246693712139636
+        },
+        {
+          "rangeYd": 500.0,
+          "dropIn": 60.906528941631535,
+          "windageIn": 0.0,
+          "velocityFps": 1770.9143883414488,
+          "timeS": 0.686526961417133
+        }
+      ]
+    },
+    "crosswind-from-right": {
+      "zeroExtraRad": 0.0011118150498634627,
+      "atmosphere": {
+        "densityMetric": 1.225521344728071,
+        "sosFps": 1116.4499224539381
+      },
+      "rows": [
+        {
+          "rangeYd": 100.0,
+          "dropIn": 1.492068129849234e-06,
+          "windageIn": -0.7282550194976732,
+          "velocityFps": 2509.9086110285257,
+          "timeS": 0.11524359192044353
+        },
+        {
+          "rangeYd": 200.0,
+          "dropIn": 4.028196761484672,
+          "windageIn": -3.0193300225948034,
+          "velocityFps": 2327.5715713497457,
+          "timeS": 0.2393668428251143
+        },
+        {
+          "rangeYd": 300.0,
+          "dropIn": 14.485780273155136,
+          "windageIn": -7.052920625164533,
+          "velocityFps": 2152.774444392652,
+          "timeS": 0.3733907505299211
+        },
+        {
+          "rangeYd": 400.0,
+          "dropIn": 32.460567013250675,
+          "windageIn": -13.037949527884377,
+          "velocityFps": 1985.5982556029683,
+          "timeS": 0.5185023758323638
+        },
+        {
+          "rangeYd": 500.0,
+          "dropIn": 59.273000259375,
+          "windageIn": -21.211300996312424,
+          "velocityFps": 1826.5773934697122,
+          "timeS": 0.6760476520574284
+        }
+      ],
+      "note": "pbc direction_from 270 is wind from the right; windage sign is pbc convention"
+    },
+    "headwind": {
+      "zeroExtraRad": 0.0011119925662068653,
+      "atmosphere": {
+        "densityMetric": 1.225521344728071,
+        "sosFps": 1116.4499224539381
+      },
+      "rows": [
+        {
+          "rangeYd": 100.0,
+          "dropIn": 1.6479412208697097e-07,
+          "windageIn": 8.952188485757282e-17,
+          "velocityFps": 2508.2396746097843,
+          "timeS": 0.11528175857686382
+        },
+        {
+          "rangeYd": 200.0,
+          "dropIn": 4.036393666025023,
+          "windageIn": 3.713416117396167e-16,
+          "velocityFps": 2324.2802727520943,
+          "timeS": 0.23953374602315985
+        },
+        {
+          "rangeYd": 300.0,
+          "dropIn": 14.524329690525205,
+          "windageIn": 8.679352578775996e-16,
+          "velocityFps": 2147.8834740572884,
+          "timeS": 0.37380441693791383
+        },
+        {
+          "rangeYd": 400.0,
+          "dropIn": 32.572107151281934,
+          "windageIn": 1.6055585796353004e-15,
+          "velocityFps": 1979.0948615597679,
+          "timeS": 0.51931853880288
+        },
+        {
+          "rangeYd": 500.0,
+          "dropIn": 59.53030040641145,
+          "windageIn": 2.6141603036401977e-15,
+          "velocityFps": 1818.451047341836,
+          "timeS": 0.6774731472236992
+        }
+      ],
+      "note": "pbc direction_from 180 is wind from the target"
+    },
+    "inclined-30-los": {
+      "zeroExtraRad": 0.0009629795441319366,
+      "atmosphere": {
+        "densityMetric": 1.225521344728071,
+        "sosFps": 1116.4499224539381
+      },
+      "rows": [
+        {
+          "rangeYd": 100,
+          "dropIn": 7.688623535020717e-05,
+          "velocityFps": 2508.4594807469052,
+          "timeS": 0.1153037658530147
+        },
+        {
+          "rangeYd": 200,
+          "dropIn": 3.4956612458924385,
+          "velocityFps": 2325.4490781229224,
+          "timeS": 0.23952204051828138
+        },
+        {
+          "rangeYd": 300,
+          "dropIn": 12.574899259891872,
+          "velocityFps": 2150.582389810355,
+          "timeS": 0.37367775018816474
+        },
+        {
+          "rangeYd": 400,
+          "dropIn": 28.190355148536334,
+          "velocityFps": 1983.81851185361,
+          "timeS": 0.5189304845874954
+        },
+        {
+          "rangeYd": 500,
+          "dropIn": 51.49672055213442,
+          "velocityFps": 1825.5524686822837,
+          "timeS": 0.6765914604006688
+        }
+      ],
+      "note": "pbc varies density with altitude during flight; this engine uses constant firing-point atmosphere"
+    },
+    "nonstandard-atmo": {
+      "zeroExtraRad": 0.0011065384888957475,
+      "atmosphere": {
+        "densityMetric": 1.0271393965323175,
+        "sosFps": 1145.1403619531688
+      },
+      "rows": [
+        {
+          "rangeYd": 100.0,
+          "dropIn": 1.455327700881871e-06,
+          "windageIn": 0.0,
+          "velocityFps": 2538.475418109186,
+          "timeS": 0.11459155520461359
+        },
+        {
+          "rangeYd": 200.0,
+          "dropIn": 3.9009988914227027,
+          "windageIn": 0.0,
+          "velocityFps": 2382.4353078331224,
+          "timeS": 0.23658390025908185
+        },
+        {
+          "rangeYd": 300.0,
+          "dropIn": 13.934299123485044,
+          "windageIn": 0.0,
+          "velocityFps": 2231.8196157689713,
+          "timeS": 0.3666875529013375
+        },
+        {
+          "rangeYd": 400.0,
+          "dropIn": 30.956297088150286,
+          "windageIn": 0.0,
+          "velocityFps": 2086.6445256634247,
+          "timeS": 0.5057098589906657
+        },
+        {
+          "rangeYd": 500.0,
+          "dropIn": 55.974039622706464,
+          "windageIn": 0.0,
+          "velocityFps": 1947.2218609478168,
+          "timeS": 0.6545498182789133
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,186 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { validateForm, canCalculate } from "../js/validate.js";
+import { loadInputs, saveInputs, clearLocalData, profileIsValid } from "../js/storage.js";
+import { failedFetchKeepsLast, isWeatherStale } from "../js/weather.js";
+import { buildCsv, buildPdf, buildXlsx } from "../js/export.js";
+import { calculateTrajectory } from "../engine/index.js";
+import { CASE_308 } from "./helpers.js";
+import { formatDrop } from "../js/format.js";
+import { presetOverwrites, resolvedHumidityPercent } from "../js/form-units.js";
+import { convertProfileToUnits } from "../js/profiles.js";
+import { escapeHtml } from "../js/escape.js";
+
+function memoryStorage() {
+  const map = new Map();
+  return {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => map.set(k, String(v)),
+    removeItem: (k) => map.delete(k),
+  };
+}
+
+const validForm = {
+  zeroRange: "100",
+  sightHeight: "1.5",
+  caliber: "0.308",
+  weight: "168",
+  bc: "0.475",
+  mv: "2700",
+  maxRange: "500",
+  step: "25",
+  dragModel: "G1",
+  distanceUnit: "yd",
+  sightUnit: "in",
+  caliberUnit: "in",
+  weightUnit: "gr",
+  velocityUnit: "fps",
+  windUnit: "mph",
+  windSpeed: "0",
+  shootingAngle: "0",
+  atmosphereMode: "icao",
+};
+
+test("required fields keep calculate disabled", () => {
+  assert.equal(canCalculate({ ...validForm, caliber: "" }), false);
+  assert.equal(canCalculate(validForm), true);
+});
+
+test("wind without direction is refused", () => {
+  const result = validateForm({ ...validForm, windSpeed: "10", windDirection: "" });
+  assert.equal(result.ok, false);
+});
+
+test("unconfirmed fetched weather is refused", () => {
+  assert.equal(canCalculate({ ...validForm, atmosphereMode: "fetched-unconfirmed", temperature: "59", pressure: "29.92" }), false);
+});
+
+test("stale weather needs acceptance", () => {
+  assert.equal(isWeatherStale({ fetchedAt: Date.now() - 61 * 60 * 1000 }), true);
+  assert.equal(canCalculate({ ...validForm, atmosphereMode: "confirmed-fetch", temperature: "70", pressure: "29.8", weatherStale: true, staleAccepted: false }), false);
+});
+
+test("failed fetch does not switch to ICAO", () => {
+  const kept = failedFetchKeepsLast({ atmosphereMode: "manual" }, { provider: "Open-Meteo" });
+  assert.equal(kept.switchedToIcao, false);
+  assert.equal(kept.atmosphereMode, "manual");
+});
+
+test("corrupt stored inputs are detected", () => {
+  const storage = memoryStorage();
+  storage.setItem("ballistics.v1.inputs", "{not json");
+  assert.equal(loadInputs(storage).ok, false);
+  saveInputs(storage, validForm);
+  assert.equal(loadInputs(storage).ok, true);
+  clearLocalData(storage);
+  assert.equal(loadInputs(storage).value, null);
+});
+
+test("corrupt profile is rejected", () => {
+  assert.equal(profileIsValid({ id: "1", name: "bad", caliber: "x" }), false);
+  assert.equal(profileIsValid({
+    id: "1", name: "ok", caliber: 0.308, weight: 168, bc: 0.475, mv: 2700, dragModel: "G1", sightHeight: 1.5, zeroRange: 100,
+  }), true);
+});
+
+test("display rounding does not change the engine result", () => {
+  const a = calculateTrajectory(CASE_308);
+  const shown = formatDrop(a.result.rows.at(-1).dropM, "in");
+  const b = calculateTrajectory(CASE_308);
+  assert.equal(a.result.rows.at(-1).dropM, b.result.rows.at(-1).dropM);
+  assert.match(shown, /^\d+\.\d$/);
+});
+
+test("exports contain provenance, table, and estimate statements", () => {
+  const outcome = calculateTrajectory(CASE_308);
+  const result = {
+    ...outcome.result,
+    timestamp: "2026-12-19T20:00:00.000Z",
+    displayUnits: { distanceUnit: "yd", dropUnit: "in", velocityUnit: "fps", energyUnit: "ftlbf" },
+    weather: { source: "standard" },
+  };
+  const rows = result.rows.map((row) => ({
+    range: (row.rangeM / 0.9144).toFixed(1),
+    drop: (row.dropM / 0.0254).toFixed(1),
+    elevation: row.elevation.toFixed(1),
+    windHold: "",
+    velocity: (row.velocityMps / 0.3048).toFixed(0),
+    energy: "1",
+    timeS: row.timeS.toFixed(3),
+    isZeroRow: row.isZeroRow,
+  }));
+  const csv = buildCsv(result, rows, { omitCoordinates: true });
+  const pdf = buildPdf(result, rows, {});
+  const xlsx = buildXlsx(result, rows, { omitLocation: true });
+  for (const text of [csv, pdf]) {
+    assert.match(text, /1\.0\.1/);
+    assert.match(text, /Spin drift and Coriolis are not included/);
+    assert.match(text, /calculated estimates/);
+    assert.match(text, /2026-12-19T20:00:00.000Z/);
+  }
+  assert.ok(xlsx.length > 100);
+  assert.equal(csv.includes("weather_coordinates,"), true);
+});
+
+test("empty manual humidity defaults to 50 percent", () => {
+  assert.equal(resolvedHumidityPercent("manual", ""), 50);
+  assert.equal(resolvedHumidityPercent("manual", "50"), 50);
+  assert.equal(resolvedHumidityPercent("icao", ""), 0);
+});
+
+test("metric preset does not reconvert values the preset writes", () => {
+  const skip = presetOverwrites("metric");
+  assert.equal(skip.has("sightHeight"), true);
+  assert.equal(skip.has("temperature"), true);
+  assert.equal(skip.has("pressure"), true);
+  assert.equal(skip.has("caliber"), false);
+});
+
+test("profile load converts stored units into the current units", () => {
+  const converted = convertProfileToUnits({
+    caliber: "7.8232",
+    weight: "11.3398",
+    mv: "792.48",
+    sightHeight: "3.81",
+    zeroHeight: "0",
+    zeroRange: "91.44",
+    units: { distanceUnit: "m", sightUnit: "cm", caliberUnit: "mm", weightUnit: "g", velocityUnit: "mps" },
+  }, { distanceUnit: "yd", sightUnit: "in", caliberUnit: "in", weightUnit: "gr", velocityUnit: "fps" });
+  assert.equal(converted.ok, true);
+  assert.ok(Math.abs(Number(converted.profile.caliber) - 0.308) < 0.001);
+  assert.ok(Math.abs(Number(converted.profile.weight) - 175) < 0.05);
+  assert.ok(Math.abs(Number(converted.profile.mv) - 2600) < 1);
+  assert.ok(Math.abs(Number(converted.profile.sightHeight) - 1.5) < 0.01);
+  assert.ok(Math.abs(Number(converted.profile.zeroRange) - 100) < 0.01);
+});
+
+test("profile without units is refused", () => {
+  const converted = convertProfileToUnits({ caliber: "0.308" }, { distanceUnit: "yd", sightUnit: "in", caliberUnit: "in", weightUnit: "gr", velocityUnit: "fps" });
+  assert.equal(converted.ok, false);
+});
+
+test("csv formula prefixes and html escaping", () => {
+  const outcome = calculateTrajectory(CASE_308);
+  const result = {
+    ...outcome.result,
+    timestamp: "2026-12-19T20:00:00.000Z",
+    displayUnits: { distanceUnit: "yd", dropUnit: "in", velocityUnit: "fps", energyUnit: "ftlbf" },
+    weather: { source: "standard" },
+    provenance: {
+      ...outcome.result.provenance,
+      resolvedInputs: { ...outcome.result.provenance.resolvedInputs, rifleName: "=HYPERLINK(\"http://example.com\",\"x\")" },
+    },
+  };
+  const csv = buildCsv(result, [], {});
+  assert.match(csv, /rifle,"'=HYPERLINK/);
+  assert.equal(escapeHtml("<img src=x>"), "&lt;img src=x&gt;");
+  const pdf = buildPdf({
+    ...result,
+    provenance: {
+      ...result.provenance,
+      resolvedInputs: { ...result.provenance.resolvedInputs, ammunitionName: "Test round with a very long ammunition name that should wrap instead of being cut off mid statement" },
+    },
+  }, [], {});
+  assert.match(pdf, /user's judgment/);
+  assert.equal(pdf.includes("Ñandú"), false);
+});
