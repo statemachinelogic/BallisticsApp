@@ -34,11 +34,22 @@ function requireFinite(value, name) {
 
 const RANGE_UNIQUE_TOL_M = 1e-4;
 
+function zeroLandsOnStep(zeroRangeM, stepM) {
+  const nearest = Math.round(zeroRangeM / stepM) * stepM;
+  return Math.abs(nearest - zeroRangeM) <= RANGE_UNIQUE_TOL_M;
+}
+
 function estimatedRowCount(zeroRangeM, maxRangeM, stepM) {
   const nSteps = Math.floor((maxRangeM + 1e-12) / stepM);
   let rows = Math.max(nSteps, 0);
   if (Math.abs(nSteps * stepM - maxRangeM) > RANGE_UNIQUE_TOL_M) rows += 1;
-  if (zeroRangeM > 0 && Math.abs(zeroRangeM - maxRangeM) > RANGE_UNIQUE_TOL_M) rows += 1;
+  if (
+    zeroRangeM > 0 &&
+    Math.abs(zeroRangeM - maxRangeM) > RANGE_UNIQUE_TOL_M &&
+    !zeroLandsOnStep(zeroRangeM, stepM)
+  ) {
+    rows += 1;
+  }
   return rows;
 }
 
@@ -138,6 +149,8 @@ export function calculateTrajectory(input) {
     zeroHeightM,
     shootingAngleRad: (shootingAngleDeg * Math.PI) / 180,
     distanceBasis,
+    atmosphere,
+    varyAtmosphereWithHeight: input.varyAtmosphereWithHeight !== false,
   };
 
   const muzzleMach = input.muzzleVelocityMps / atmosphere.speedOfSoundMps;
@@ -148,7 +161,8 @@ export function calculateTrajectory(input) {
   const zero = solveZero(ctx, input.zeroRangeM);
   if (!zero.ok) return fail("zero-solve", zero.error);
 
-  const path = integratePath(ctx, zero.launchAngleRad, input.maxRangeM, sampleRanges);
+  const launchAngleRad = zero.launchAngleRad + ctx.shootingAngleRad;
+  const path = integratePath(ctx, launchAngleRad, input.maxRangeM, sampleRanges);
   if (!path.ok) return fail("integration", path.error);
 
   const rows = path.samples.map((sample) => {
@@ -170,6 +184,7 @@ export function calculateTrajectory(input) {
       energyJ,
       timeS: sample.timeS,
       lateralM: sample.lateralM,
+      mach: sample.mach,
       isZeroRow: Math.abs(sample.rangeM - input.zeroRangeM) < 1e-9,
     };
   });
@@ -205,15 +220,14 @@ export function calculateTrajectory(input) {
         zeroRangeM: input.zeroRangeM,
         sightHeightM: input.sightHeightM,
         zeroHeightM,
-        dropM: zeroRow ? zeroRow.dropM : zero.dropM,
-        launchAngleRad: zero.launchAngleRad,
+        dropM: zero.dropM,
+        launchAngleRad,
         launchAngleMoa: dropToMoa(
-          Math.tan(zero.launchAngleRad - (shootingAngleDeg * Math.PI) / 180) * input.zeroRangeM,
+          Math.tan(zero.launchAngleRad) * input.zeroRangeM,
           input.zeroRangeM,
         ),
-        confirmed:
-          zeroRow != null &&
-          Math.abs(zeroRow.dropM - zeroHeightM) <= 1e-4,
+        confirmed: Math.abs(zero.dropM - zeroHeightM) <= 1e-4,
+        convention: "level-zero-then-rotate",
       },
       rows,
       provenance: {
@@ -263,6 +277,8 @@ export function calculateTrajectory(input) {
     },
   };
 }
+
+export { estimatedRowCount };
 
 export function convertResultForDisplay(result, units) {
   const distanceUnit = units.distanceUnit || "yd";

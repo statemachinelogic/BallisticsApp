@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { validateForm, canCalculate } from "../js/validate.js";
 import { loadInputs, saveInputs, clearLocalData, profileIsValid } from "../js/storage.js";
 import { failedFetchKeepsLast, isWeatherStale } from "../js/weather.js";
-import { buildCsv, buildPdf, buildXlsx } from "../js/export.js";
+import { buildCsv, buildPdf, buildXlsx, pdfSafe } from "../js/export.js";
+import { formatRange } from "../js/format.js";
+import { isCalculationInput } from "../js/form-units.js";
 import { calculateTrajectory } from "../engine/index.js";
 import { CASE_308 } from "./helpers.js";
 import { formatDrop } from "../js/format.js";
@@ -103,7 +105,9 @@ test("exports contain provenance, table, and estimate statements", () => {
     range: (row.rangeM / 0.9144).toFixed(1),
     drop: (row.dropM / 0.0254).toFixed(1),
     elevation: row.elevation.toFixed(1),
+    elevationClicks: String(Math.round(row.elevation / 0.25)),
     windHold: "",
+    windClicks: "",
     velocity: (row.velocityMps / 0.3048).toFixed(0),
     energy: "1",
     timeS: row.timeS.toFixed(3),
@@ -113,13 +117,15 @@ test("exports contain provenance, table, and estimate statements", () => {
   const pdf = buildPdf(result, rows, {});
   const xlsx = buildXlsx(result, rows, { omitLocation: true });
   for (const text of [csv, pdf]) {
-    assert.match(text, /1\.0\.1/);
+    assert.match(text, /1\.1\.0/);
     assert.match(text, /Spin drift and Coriolis are not included/);
     assert.match(text, /calculated estimates/);
     assert.match(text, /2026-12-19T20:00:00.000Z/);
   }
   assert.ok(xlsx.length > 100);
   assert.equal(csv.includes("weather_coordinates,"), true);
+  assert.match(csv, /elev_clicks/);
+  assert.match(pdf, /ElevClicks/);
 });
 
 test("empty manual humidity defaults to 50 percent", () => {
@@ -128,12 +134,10 @@ test("empty manual humidity defaults to 50 percent", () => {
   assert.equal(resolvedHumidityPercent("icao", ""), 0);
 });
 
-test("metric preset does not reconvert values the preset writes", () => {
-  const skip = presetOverwrites("metric");
-  assert.equal(skip.has("sightHeight"), true);
-  assert.equal(skip.has("temperature"), true);
-  assert.equal(skip.has("pressure"), true);
-  assert.equal(skip.has("caliber"), false);
+test("unit presets convert existing values instead of overwriting them", () => {
+  assert.equal(presetOverwrites("metric").size, 0);
+  assert.equal(presetOverwrites("us").size, 0);
+  assert.equal(presetOverwrites("mixed").size, 0);
 });
 
 test("profile load converts stored units into the current units", () => {
@@ -183,4 +187,11 @@ test("csv formula prefixes and html escaping", () => {
   }, [], {});
   assert.match(pdf, /user's judgment/);
   assert.equal(pdf.includes("Ñandú"), false);
+  assert.equal(pdfSafe("Ñandú – テスト"), "Nandu - ???");
+  assert.equal(formatRange(91.44, "yd", { step: 25 }), "100");
+  assert.equal(formatRange(91.44 * 1.5, "yd", { step: 12.5 }), "150.0");
+  assert.equal(isCalculationInput("zeroRange"), true);
+  assert.equal(isCalculationInput("omitCoordinates"), false);
+  assert.equal(isCalculationInput("profileName"), false);
+  assert.equal(isCalculationInput("clickValue"), false);
 });

@@ -18,57 +18,93 @@
       <h2>Inputs</h2>
       <p class="help">Defaults are starting points, not a recommendation for a cartridge. Replace them with your rifle and load.</p>
 
-      <div class="grid">
-        <fieldset>
-          <legend>Units</legend>
-          <label>Preset
-            <select id="unitPreset">
-              <option value="custom">Custom</option>
-              <option value="us">US customary</option>
-              <option value="metric">Metric</option>
-              <option value="mixed">Mixed (yards, inches, °F, inHg, mph)</option>
-            </select>
-          </label>
-          <label>Distance
-            <select id="distanceUnit">
-              <option value="yd">yards</option>
-              <option value="ft">feet</option>
-              <option value="m">metres</option>
-            </select>
-          </label>
-          <label>Angular adjustment
-            <select id="angularUnit">
-              <option value="MOA">MOA (true minute of angle, 1/60 degree)</option>
-              <option value="MIL">milliradian (1/1000 of the distance)</option>
-            </select>
-          </label>
-          <label>Velocity <select id="velocityUnit"><option value="fps">ft/s</option><option value="mps">m/s</option></select></label>
-          <label>Bullet weight <select id="weightUnit"><option value="gr">grains</option><option value="g">grams</option></select></label>
-          <label>Caliber <select id="caliberUnit"><option value="in">inches</option><option value="mm">millimetres</option></select></label>
-          <label>Sight, zero height, drop <select id="sightUnit"><option value="in">inches</option><option value="cm">centimetres</option></select></label>
-          <label>Temperature <select id="tempUnit"><option value="F">°F</option><option value="C">°C</option></select></label>
-          <label>Pressure <select id="pressureUnit"><option value="inHg">inHg</option><option value="hPa">hPa</option><option value="psi">psi</option></select></label>
-          <label>Wind speed <select id="windUnit"><option value="mph">mph</option><option value="mps">m/s</option><option value="kmh">km/h</option><option value="knots">knots</option></select></label>
-          <label>Energy <select id="energyUnit"><option value="ftlbf">foot-pounds</option><option value="J">joules</option></select></label>
-        </fieldset>
+      <div class="unit-bar">
+        <div class="unit-group">
+          <span class="unit-label">Units</span>
+          <div class="seg" role="group" aria-label="Unit preset">
+            <button type="button" class="seg-btn is-active" data-preset="us" id="presetUs">US</button>
+            <button type="button" class="seg-btn" data-preset="metric" id="presetMetric">Metric</button>
+          </div>
+        </div>
+        <div class="unit-group">
+          <span class="unit-label">Angular</span>
+          <div class="seg" role="group" aria-label="Angular unit">
+            <button type="button" class="seg-btn is-active" data-angular="MOA" id="angularMoa">MOA</button>
+            <button type="button" class="seg-btn" data-angular="MIL" id="angularMil">MIL</button>
+          </div>
+        </div>
+        <details class="advanced-units">
+          <summary>Advanced units</summary>
+          <div class="advanced-grid">
+            <label>Distance
+              <select id="distanceUnit">
+                <option value="yd">yards</option>
+                <option value="ft">feet</option>
+                <option value="m">metres</option>
+              </select>
+            </label>
+            <label>Velocity <select id="velocityUnit"><option value="fps">ft/s</option><option value="mps">m/s</option></select></label>
+            <label>Bullet weight <select id="weightUnit"><option value="gr">grains</option><option value="g">grams</option></select></label>
+            <label>Caliber <select id="caliberUnit"><option value="in">inches</option><option value="mm">millimetres</option></select></label>
+            <label>Sight, zero height, drop <select id="sightUnit"><option value="in">inches</option><option value="cm">centimetres</option></select></label>
+            <label>Temperature <select id="tempUnit"><option value="F">°F</option><option value="C">°C</option></select></label>
+            <label>Pressure <select id="pressureUnit"><option value="inHg">inHg</option><option value="hPa">hPa</option><option value="psi">psi</option></select></label>
+            <label>Wind speed <select id="windUnit"><option value="mph">mph</option><option value="mps">m/s</option><option value="kmh">km/h</option><option value="knots">knots</option></select></label>
+            <label>Energy <select id="energyUnit"><option value="ftlbf">foot-pounds</option><option value="J">joules</option></select></label>
+            <label>Altitude <select id="altitudeUnit"><option value="ft">feet</option><option value="m">metres</option></select></label>
+          </div>
+        </details>
+        <select id="unitPreset" hidden>
+          <option value="custom">Custom</option>
+          <option value="us" selected>US customary</option>
+          <option value="metric">Metric</option>
+          <option value="mixed">Mixed (yards, inches, °F, inHg, mph)</option>
+        </select>
+        <select id="angularUnit" hidden>
+          <option value="MOA" selected>MOA</option>
+          <option value="MIL">MIL</option>
+        </select>
+      </div>
 
+      <div class="grid">
         <fieldset>
           <legend>Rifle, sight, and zero</legend>
           <label>Rifle or barrel name <input id="rifleName" type="text" maxlength="80"></label>
-          <label>Zero range <input id="zeroRange" type="number" step="any" value="100"></label>
+          <label>Zero range <span class="unit-suffix" data-unit="distanceUnit">yd</span> <input id="zeroRange" type="number" step="any" value="100"></label>
           <p class="warn" data-warn="zeroRange"></p>
-          <label>Sight height <input id="sightHeight" type="number" step="any" value="1.5"></label>
+          <label>Sight height <span class="unit-suffix" data-unit="sightUnit">in</span> <input id="sightHeight" type="number" step="any" value="1.5"></label>
           <p class="warn" data-warn="sightHeight"></p>
-          <label>Zero height <input id="zeroHeight" type="number" step="any" value="0"></label>
+          <label>Zero height <span class="unit-suffix" data-unit="sightUnit">in</span> <input id="zeroHeight" type="number" step="any" value="0"></label>
           <p class="help">Default 0 means zero on the point of aim.</p>
+          <label>Turret click value
+            <select id="clickValue">
+              <option value="0.25" data-angular="MOA">1/4 MOA</option>
+              <option value="0.125" data-angular="MOA">1/8 MOA</option>
+              <option value="0.5" data-angular="MOA">1/2 MOA</option>
+              <option value="0.1" data-angular="MIL">0.1 MIL</option>
+              <option value="0.05" data-angular="MIL">0.05 MIL</option>
+            </select>
+          </label>
         </fieldset>
 
         <fieldset>
           <legend>Bullet and load</legend>
+          <label>Quick-pick load
+            <select id="loadPreset">
+              <option value="">Custom load</option>
+              <option value="22lr">.22 LR 40 gr Standard Velocity</option>
+              <option value="223-77">.223 Rem 77 gr SMK</option>
+              <option value="308-175">.308 Win 175 gr SMK</option>
+              <option value="65cm-140">6.5 Creedmoor 140 gr ELD-M</option>
+              <option value="300blk-220">.300 BLK 220 gr Subsonic</option>
+              <option value="338-300">.338 Lapua Mag 300 gr Hybrid</option>
+            </select>
+          </label>
+          <p class="help">Presets fill typical published values. Confirm BC, drag model, and muzzle velocity for your lot.</p>
           <label>Ammunition name <input id="ammunitionName" type="text" maxlength="80"></label>
-          <label>Caliber / diameter <input id="caliber" type="number" step="any"></label>
+          <label>Caliber / diameter <span class="unit-suffix" data-unit="caliberUnit">in</span> <input id="caliber" type="number" step="any"></label>
           <p class="warn" data-warn="caliber"></p>
-          <label>Bullet weight <input id="weight" type="number" step="any"></label>
+          <label>Bullet weight <span class="unit-suffix" data-unit="weightUnit">gr</span> <input id="weight" type="number" step="any"></label>
           <p class="warn" data-warn="weight"></p>
           <label>Drag model
             <select id="dragModel">
@@ -79,15 +115,15 @@
           <label>Ballistic coefficient <input id="bc" type="number" step="any"></label>
           <p class="help">A BC is meaningless without G1 or G7. This calculator does not convert G1 to G7.</p>
           <p class="warn" data-warn="bc"></p>
-          <label>Muzzle velocity <input id="mv" type="number" step="any"></label>
+          <label>Muzzle velocity <span class="unit-suffix" data-unit="velocityUnit">ft/s</span> <input id="mv" type="number" step="any"></label>
           <p class="warn" data-warn="mv"></p>
         </fieldset>
 
         <fieldset>
           <legend>Shot and table</legend>
-          <label>Maximum range <input id="maxRange" type="number" step="any" value="500"></label>
+          <label>Maximum range <span class="unit-suffix" data-unit="distanceUnit">yd</span> <input id="maxRange" type="number" step="any" value="500"></label>
           <p class="warn" data-warn="maxRange"></p>
-          <label>Step size <input id="step" type="number" step="any" value="25"></label>
+          <label>Step size <span class="unit-suffix" data-unit="distanceUnit">yd</span> <input id="step" type="number" step="any" value="25"></label>
           <div class="shortcuts">
             <button type="button" data-step="10">10</button>
             <button type="button" data-step="25">25</button>
@@ -96,6 +132,7 @@
           </div>
           <p class="warn" data-warn="step"></p>
           <label>Shooting angle, degrees <input id="shootingAngle" type="number" step="any" value="0"></label>
+          <p class="help">Zero is solved on level ground. An inclined shot rotates that zeroed bore by the shooting angle.</p>
           <p class="warn" data-warn="shootingAngle"></p>
           <label>Range basis
             <select id="distanceBasis">
@@ -107,12 +144,29 @@
 
         <fieldset>
           <legend>Wind</legend>
-          <label>Wind speed <input id="windSpeed" type="number" step="any" value="0"></label>
+          <label>Wind speed <span class="unit-suffix" data-unit="windUnit">mph</span> <input id="windSpeed" type="number" step="any" value="0"></label>
           <p class="warn" data-warn="windSpeed"></p>
+          <label>Wind clock
+            <select id="windClock">
+              <option value="">Set from clock</option>
+              <option value="12">12 o'clock · headwind · 0°</option>
+              <option value="1">1 o'clock · 30°</option>
+              <option value="2">2 o'clock · 60°</option>
+              <option value="3">3 o'clock · from right · 90°</option>
+              <option value="4">4 o'clock · 120°</option>
+              <option value="5">5 o'clock · 150°</option>
+              <option value="6">6 o'clock · tailwind · 180°</option>
+              <option value="7">7 o'clock · 210°</option>
+              <option value="8">8 o'clock · 240°</option>
+              <option value="9">9 o'clock · from left · 270°</option>
+              <option value="10">10 o'clock · 300°</option>
+              <option value="11">11 o'clock · 330°</option>
+            </select>
+          </label>
           <label>Direction relative to the line of fire, degrees
             <input id="windDirection" type="number" step="any" placeholder="0 headwind, 90 from right, 180 tailwind, 270 from left">
           </label>
-          <p class="help">0° is a headwind from 12 o’clock. 90° is wind from the right. Weather-vane direction is not a confirmed shooting wind. Headwind and tailwind are included.</p>
+          <p class="help">0° / 12 o’clock is a headwind. 90° / 3 o’clock is wind from the right. Weather-vane direction is not a confirmed shooting wind. Headwind and tailwind are included.</p>
           <p class="warn" data-warn="windDirection"></p>
         </fieldset>
 
@@ -126,9 +180,9 @@
             </select>
           </label>
           <p id="icaoNote" class="help">ICAO standard is 15 °C, 1013.25 hPa, dry air. It is a standard atmosphere, not current conditions. Humidity default is 0%.</p>
-          <label>Temperature <input id="temperature" type="number" step="any" value="59"></label>
+          <label>Temperature <span class="unit-suffix" data-unit="tempUnit">°F</span> <input id="temperature" type="number" step="any" value="59"></label>
           <p class="warn" data-warn="temperature"></p>
-          <label>Pressure <input id="pressure" type="number" step="any" value="29.92"></label>
+          <label>Pressure <span class="unit-suffix" data-unit="pressureUnit">inHg</span> <input id="pressure" type="number" step="any" value="29.92"></label>
           <label>Pressure type
             <select id="pressureType">
               <option value="station">Station pressure</option>
@@ -139,10 +193,9 @@
           <p class="warn" data-warn="pressure"></p>
           <label>Humidity, percent <input id="humidity" type="number" step="any" value="50"></label>
           <p class="help">Manual mode uses 50% humidity if the field is left at 50 or cleared. The result marks that default.</p>
-          <label>Altitude <input id="altitude" type="number" step="any" value="0"></label>
-          <label>Altitude unit <select id="altitudeUnit"><option value="ft">feet</option><option value="m">metres</option></select></label>
+          <label>Altitude <span class="unit-suffix" data-unit="altitudeUnit">ft</span> <input id="altitude" type="number" step="any" value="0"></label>
           <p class="warn" data-warn="altitude"></p>
-          <p class="help">Density altitude is computed from the resolved atmosphere. It is not an input.</p>
+          <p class="help">Density altitude is computed from the resolved atmosphere. It is not an input. Air density follows ICAO lapse with height along the trajectory.</p>
         </fieldset>
       </div>
 
@@ -180,8 +233,10 @@
 
       <p class="warn" data-warn="storage"></p>
       <p id="formErrors" class="error" role="alert"></p>
-      <button type="button" id="calculate" disabled>Calculate trajectory</button>
-      <button type="button" id="resetInputs">Reset inputs</button>
+      <div class="action-bar" id="actionBar">
+        <button type="button" id="calculate" disabled>Calculate trajectory</button>
+        <button type="button" id="resetInputs">Reset inputs</button>
+      </div>
     </section>
 
     <section class="panel" id="results-panel" hidden>

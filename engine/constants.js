@@ -1,4 +1,4 @@
-export const ENGINE_VERSION = "1.0.1";
+export const ENGINE_VERSION = "1.1.0";
 export const MODEL_NAME = "3DOF point-mass";
 export const ATMOSPHERE_MODEL_NAME = "moist-air Magnus density and virtual-temperature speed of sound";
 export const INTEGRATION_METHOD = "RK4";

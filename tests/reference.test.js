@@ -25,7 +25,18 @@ test("G1 level reference", () => check("g1-level", {}, { dropIn: 0.05, velFps: 0
 test("G7 level reference", () => check("g7-level", { dragModel: "G7", ballisticCoefficient: 0.223 }, { dropIn: 0.05, velFps: 0.5, timeS: 0.002 }));
 test("crosswind reference", () => check("crosswind-from-right", { windSpeedMps: 4.4704, windDirectionDeg: 90 }, { dropIn: 0.05, velFps: 0.5, timeS: 0.002, windIn: 0.05 }));
 test("headwind reference", () => check("headwind", { windSpeedMps: 4.4704, windDirectionDeg: 0 }, { dropIn: 0.05, velFps: 0.5, timeS: 0.002 }));
-test("inclined reference", () => check("inclined-30-los", { shootingAngleDeg: 30 }, { dropIn: 0.25, velFps: 12, timeS: 0.005 }));
+test("inclined reference matches py-ballisticcalc level-zero look-angle fire", () => {
+  const fixture = JSON.parse(fs.readFileSync(new URL("./fixtures/pbc-inclined-1.1.0.json", import.meta.url)));
+  const outcome = calculateTrajectory({ ...CASE_308, shootingAngleDeg: 30, maxRangeM: 500 * 0.9144, stepM: 100 * 0.9144 });
+  assert.equal(outcome.ok, true, outcome.error);
+  for (const ref of fixture.rows) {
+    const row = rowAtYards(outcome.result, ref.rangeYd);
+    assert.ok(row, `missing row ${ref.rangeYd}`);
+    assert.ok(Math.abs(row.dropM / 0.0254 - ref.dropIn) <= 0.10, `inclined drop at ${ref.rangeYd}: ${row.dropM / 0.0254} vs ${ref.dropIn}`);
+    assert.ok(Math.abs(row.velocityMps / 0.3048 - ref.velocityFps) <= 0.5, `inclined velocity at ${ref.rangeYd}`);
+    assert.ok(Math.abs(row.timeS - ref.timeS) <= 0.002, `inclined time at ${ref.rangeYd}`);
+  }
+});
 test("nonstandard atmosphere reference", () => check("nonstandard-atmo", {
   atmosphereMode: "manual",
   temperatureK: 303.15,

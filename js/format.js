@@ -12,8 +12,12 @@ export function formatDrop(meters, unit) {
   return roundTo(value, 1);
 }
 
-export function formatRange(meters, unit) {
+export function formatRange(meters, unit, options = {}) {
   const value = unit === "m" ? meters : unit === "ft" ? meters / 0.3048 : meters / 0.9144;
+  const step = Number(options.step);
+  if (Number.isInteger(step) && Math.abs(value - Math.round(value)) < 1e-6) {
+    return String(Math.round(value));
+  }
   return roundTo(value, 1);
 }
 

@@ -18,6 +18,8 @@ Calculation works with no network after the files are present. Weather fetch nee
 npm test
 ```
 
+The suite includes the Round 2 S1–S12 golden scenarios. CI runs the same `npm test` command.
+
 ## Same static files later
 
 The production artifact is this static tree: `index.html`, `css/`, `js/`, and `engine/`. A later host only needs to serve those files over HTTPS, with a Content Security Policy that allows the app and the Open-Meteo origins. Version 1 is not published to a public domain.

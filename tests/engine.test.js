@@ -88,7 +88,7 @@ test("failures return no table", () => {
 
 test("provenance and omission statements are present", () => {
   const result = calculateTrajectory(CASE_308);
-  assert.equal(result.result.engineVersion, "1.0.1");
+  assert.equal(result.result.engineVersion, "1.1.0");
   assert.equal(result.result.modelName, "3DOF point-mass");
   assert.match(result.result.omissionStatement, /Spin drift and Coriolis are not included/);
   assert.match(result.result.estimateStatement, /calculated estimates/);

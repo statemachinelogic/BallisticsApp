@@ -5,6 +5,7 @@ import {
   ZERO_ANGLE_MIN_RAD,
   ZERO_SOLVE_DROP_TOL_M,
 } from "./constants.js";
+import { atmosphereAtHeight } from "./atmosphere.js";
 import { interpolateCd } from "./drag-tables.js";
 
 function hypot3(x, y, z) {
@@ -22,18 +23,31 @@ export function windVector(speedMps, directionDeg) {
   };
 }
 
+function localAir(ctx, heightM) {
+  if (!ctx.varyAtmosphereWithHeight) {
+    return {
+      ok: true,
+      densityKgM3: ctx.densityKgM3,
+      speedOfSoundMps: ctx.speedOfSoundMps,
+    };
+  }
+  return atmosphereAtHeight(ctx.atmosphere, heightM);
+}
+
 function derivatives(state, ctx) {
+  const air = localAir(ctx, state.y);
+  if (!air.ok) return air;
   const vrx = state.vx - ctx.wind.wx;
   const vry = state.vy - ctx.wind.wy;
   const vrz = state.vz - ctx.wind.wz;
   const speed = hypot3(vrx, vry, vrz);
-  const mach = speed / ctx.speedOfSoundMps;
+  const mach = speed / air.speedOfSoundMps;
   const lookup = interpolateCd(ctx.tableRows, mach);
   if (!lookup.ok) {
     return { ok: false, error: lookup.error };
   }
   const cd = ctx.formFactor * lookup.cd;
-  const drag = (0.5 * ctx.densityKgM3 * speed * cd * ctx.areaM2) / ctx.massKg;
+  const drag = (0.5 * air.densityKgM3 * speed * cd * ctx.areaM2) / ctx.massKg;
   return {
     ok: true,
     dx: state.vx,
@@ -161,6 +175,7 @@ export function integratePath(ctx, launchAngleRad, maxSampleM, sampleRanges) {
       const hit = interpolateState(prev, next, prevAlong, along, target);
       const geom = sampleAtRange(hit, ctx, target);
       const vel = hypot3(hit.vx, hit.vy, hit.vz);
+      const air = localAir(ctx, hit.y);
       samples.push({
         rangeM: target,
         dropM: geom.dropM,
@@ -170,6 +185,7 @@ export function integratePath(ctx, launchAngleRad, maxSampleM, sampleRanges) {
         x: hit.x,
         y: hit.y,
         z: hit.z,
+        mach: air.ok ? vel / air.speedOfSoundMps : vel / ctx.speedOfSoundMps,
       });
       nextIndex += 1;
     }
@@ -187,10 +203,13 @@ export function integratePath(ctx, launchAngleRad, maxSampleM, sampleRanges) {
 }
 
 export function solveZero(ctx, zeroRangeM) {
-  let lo = ctx.shootingAngleRad + ZERO_ANGLE_MIN_RAD;
-  let hi = ctx.shootingAngleRad + ZERO_ANGLE_MAX_RAD;
+  // Industry-standard convention: solve the bore elevation on a level line of sight.
+  // The inclined shot then rotates that zeroed bore by the shooting angle.
+  const levelCtx = { ...ctx, shootingAngleRad: 0 };
+  let lo = ZERO_ANGLE_MIN_RAD;
+  let hi = ZERO_ANGLE_MAX_RAD;
   const dropAt = (angle) => {
-    const run = integratePath(ctx, angle, zeroRangeM, [zeroRangeM]);
+    const run = integratePath(levelCtx, angle, zeroRangeM, [zeroRangeM]);
     if (!run.ok) return run;
     const sample = run.samples[0];
     return { ok: true, dropM: sample.dropM - ctx.zeroHeightM, sample };

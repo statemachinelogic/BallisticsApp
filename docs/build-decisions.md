@@ -9,7 +9,7 @@ Reference-case tolerances are recorded in `docs/reference-cases.md` only after t
 - Language: JavaScript (ECMAScript modules), IEEE-754 binary64.
 - Artifact: the `engine/` modules, loaded by the static web app and by the Node test runner. Localhost and a later domain host serve those same files.
 - Internal units: SI (metres, metres per second, kilograms, pascals, kelvin, seconds).
-- Engine version: `1.0.1`. Any change that can change a number bumps this version. Version 1.0.1 keeps the same trajectory model as 1.0.0, reports `zero.launchAngleMoa` as the angle above the line of sight, and collapses range-table samples that differ by less than 0.1 mm.
+- Engine version: `1.1.0`. Any change that can change a number bumps this version. Version 1.1.0 solves zero on a level line of sight, rotates that zeroed bore for an inclined shot, and varies air density and speed of sound with height along the trajectory. Version 1.0.1 kept the 1.0.0 trajectory model, reported `zero.launchAngleMoa` as the angle above the line of sight, and collapsed range-table samples that differ by less than 0.1 mm.
 
 JavaScript was chosen so the browser and the test runner execute the same source with no separate compile step. The engine uses only deterministic arithmetic. It does not read the clock, the locale, or thread state.
 
@@ -80,7 +80,8 @@ Density altitude is the ICAO troposphere altitude whose dry-air density equals t
 - Gravity: `9.80665` m/s², downward.
 - Wind is an air-velocity vector. Headwind, tailwind, and crosswind are included.
 - Inclined fire is integrated in a gravity-aligned frame. The engine does not apply a cosine shortcut.
-- Zero solve: bisection on launch angle until the path meets the line of sight at the zero range, adjusted by zero height.
+- Zero solve: bisection on launch angle until the path meets a level line of sight at the zero range, adjusted by zero height. An inclined shot adds the shooting angle to that level zero.
+- Atmosphere along the path: ICAO temperature and pressure lapse from the firing-point station conditions, using the bullet’s vertical coordinate.
 
 ## Engine maximum range and table row cap
 
@@ -114,7 +115,7 @@ Warnings, values left unchanged:
 
 Display rounding is a UI choice. Stored and exported values keep full engine precision. Rounding does not feed the next calculation.
 
-- Range: 1 decimal in the chosen distance unit when the step is not an integer; otherwise the step grid is shown as entered, with the zero row shown to 1 decimal if needed.
+- Range: 1 decimal in the chosen distance unit when the step is not an integer; otherwise whole-number ranges are shown without a trailing `.0`.
 - Drop: 0.1 in or 0.1 cm.
 - Come-up and wind hold: 0.1 MOA or 0.1 milliradian.
 - Velocity: 1 ft/s or 0.1 m/s.

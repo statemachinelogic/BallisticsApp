@@ -69,6 +69,23 @@ export function densityAltitudeM(densityKgM3) {
   return (lo + hi) / 2;
 }
 
+export function atmosphereAtHeight(base, heightM) {
+  const temperatureK = base.temperatureK - ICAO_LAPSE_K_PER_M * heightM;
+  if (!(temperatureK > 0)) {
+    return { ok: false, error: "Altitude along the trajectory is outside the ICAO troposphere." };
+  }
+  const stationPressurePa = base.stationPressurePa * (temperatureK / base.temperatureK) ** ICAO_BARO_EXPONENT;
+  const density = moistAirDensity(temperatureK, stationPressurePa, base.humidityPercent);
+  if (!density.ok) return density;
+  return {
+    ok: true,
+    temperatureK,
+    stationPressurePa,
+    densityKgM3: density.densityKgM3,
+    speedOfSoundMps: density.speedOfSoundMps,
+  };
+}
+
 export function resolveAtmosphere(input) {
   const mode = input.atmosphereMode;
   if (mode === "icao") {

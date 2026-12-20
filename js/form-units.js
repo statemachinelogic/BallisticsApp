@@ -35,11 +35,26 @@ export function formatConverted(value) {
   return String(Number(value.toPrecision(8)));
 }
 
-export function presetOverwrites(preset) {
-  if (preset === "us") return new Set(["temperature", "pressure"]);
-  if (preset === "metric") return new Set(["temperature", "pressure", "sightHeight"]);
-  if (preset === "mixed") return new Set();
+export function presetOverwrites(_preset) {
+  // Presets change units only. Existing numeric values are converted, not replaced.
   return new Set();
+}
+
+export const NON_CALCULATION_INPUT_IDS = new Set([
+  "omitCoordinates",
+  "omitLocation",
+  "profileName",
+  "profileSelect",
+  "placeQuery",
+  "latitude",
+  "longitude",
+  "windClock",
+  "loadPreset",
+  "clickValue",
+]);
+
+export function isCalculationInput(id) {
+  return Boolean(id) && !NON_CALCULATION_INPUT_IDS.has(id);
 }
 
 export function resolvedHumidityPercent(atmosphereMode, humidity) {
