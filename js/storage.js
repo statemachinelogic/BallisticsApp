@@ -1,78 +1,78 @@
-const KEYS = {
-  inputs: "ballistics.v1.inputs",
-  weather: "ballistics.v1.weatherCache",
-  places: "ballistics.v1.recentPlaces",
-  profiles: "ballistics.v1.profiles",
+import { profileHasUnits } from "./profiles.js";
+
+export const LEGACY_STORAGE_PREFIX = "ballistics.v1.";
+
+export const LEGACY_STORAGE_KEYS = [
+  "ballistics.v1.inputs",
+  "ballistics.v1.weatherCache",
+  "ballistics.v1.recentPlaces",
+  "ballistics.v1.profiles",
+];
+
+const session = {
+  profiles: [],
+  places: [],
 };
 
-export function readJson(storage, key) {
-  const raw = storage.getItem(key);
-  if (raw == null) return { ok: true, value: null };
+function cloneProfile(profile) {
+  if (!profile || typeof profile !== "object") return profile;
+  return {
+    ...profile,
+    units: profile.units && typeof profile.units === "object" ? { ...profile.units } : profile.units,
+  };
+}
+
+export function purgeLegacyLocalStorage(storage = globalThis.localStorage) {
   try {
-    return { ok: true, value: JSON.parse(raw) };
+    if (!storage) return { ok: true, removed: [] };
+    const found = new Set(LEGACY_STORAGE_KEYS);
+    if (typeof storage.length === "number" && typeof storage.key === "function") {
+      for (let i = 0; i < storage.length; i += 1) {
+        const key = storage.key(i);
+        if (typeof key === "string" && key.startsWith(LEGACY_STORAGE_PREFIX)) found.add(key);
+      }
+    }
+    const removed = [];
+    for (const key of found) {
+      storage.removeItem(key);
+      removed.push(key);
+    }
+    return { ok: true, removed };
   } catch {
-    return { ok: false, error: "corrupt", raw };
+    return { ok: false, removed: [] };
   }
 }
 
-export function loadInputs(storage) {
-  const result = readJson(storage, KEYS.inputs);
-  if (!result.ok) return { ok: false, corrupt: true };
-  if (result.value == null) return { ok: true, value: null };
-  if (typeof result.value !== "object" || result.value.schema !== 1) return { ok: false, corrupt: true };
-  return { ok: true, value: result.value.form, truingProvenance: result.value.truingProvenance || null };
+export function loadPlaces() {
+  return session.places.slice();
 }
 
-export function saveInputs(storage, form, extras = {}) {
-  storage.setItem(KEYS.inputs, JSON.stringify({
-    schema: 1,
-    form,
-    truingProvenance: extras.truingProvenance || null,
-  }));
+export function savePlaces(places) {
+  session.places = Array.isArray(places) ? places.slice(0, 8) : [];
 }
 
-export function loadWeather(storage) {
-  const result = readJson(storage, KEYS.weather);
-  if (!result.ok) return { ok: false, corrupt: true };
-  return { ok: true, value: result.value };
+export function loadProfiles() {
+  return { ok: true, profiles: session.profiles.map(cloneProfile) };
 }
 
-export function saveWeather(storage, cache) {
-  storage.setItem(KEYS.weather, JSON.stringify(cache));
+export function saveProfiles(profiles) {
+  session.profiles = Array.isArray(profiles) ? profiles.map(cloneProfile) : [];
 }
 
-export function loadPlaces(storage) {
-  const result = readJson(storage, KEYS.places);
-  if (!result.ok || !Array.isArray(result.value)) return [];
-  return result.value;
-}
-
-export function savePlaces(storage, places) {
-  storage.setItem(KEYS.places, JSON.stringify(places.slice(0, 8)));
-}
-
-export function loadProfiles(storage) {
-  const result = readJson(storage, KEYS.profiles);
-  if (!result.ok) return { ok: false, corrupt: true, profiles: [] };
-  if (result.value == null) return { ok: true, profiles: [] };
-  if (!Array.isArray(result.value)) return { ok: false, corrupt: true, profiles: [] };
-  return { ok: true, profiles: result.value };
-}
-
-export function saveProfiles(storage, profiles) {
-  storage.setItem(KEYS.profiles, JSON.stringify(profiles));
+export function clearSessionMemory() {
+  session.profiles = [];
+  session.places = [];
 }
 
 export function profileIsValid(profile) {
   if (!profile || typeof profile !== "object") return false;
+  if (Object.getPrototypeOf(profile) !== Object.prototype && Object.getPrototypeOf(profile) !== null) return false;
   if (!profile.id || !profile.name) return false;
   const needed = ["caliber", "weight", "bc", "mv", "sightHeight", "zeroRange"];
   if (profile.dragModel !== "G1" && profile.dragModel !== "G7") return false;
+  if (profile.bcReference != null && profile.bcReference !== "icao" && profile.bcReference !== "asm" && profile.bcReference !== "metro") {
+    return false;
+  }
+  if (!profileHasUnits(profile) && profile.units != null) return false;
   return needed.every((key) => profile[key] !== "" && profile[key] != null && Number.isFinite(Number(profile[key])));
 }
-
-export function clearLocalData(storage) {
-  Object.values(KEYS).forEach((key) => storage.removeItem(key));
-}
-
-export { KEYS };

@@ -101,6 +101,25 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .warn { color: var(--warn); min-height: 0; margin: 0.15rem 0 0.4rem; }
 .error { color: var(--error); }
 .shortcuts { margin: 0.3rem 0; }
+.session-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  margin: 0.6rem 0 0.3rem;
+}
+.file-import {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  font-size: 0.92rem;
+}
+.file-import input[type="file"] {
+  width: auto;
+  max-width: 100%;
+  padding: 0.2rem 0;
+}
 
 .unit-bar {
   display: flex;
@@ -141,9 +160,13 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   gap: 0.5rem;
   margin: 1rem -1rem -1rem;
   padding: 0.75rem 1rem;
-  background: rgba(255,255,255,0.96);
+  background: #fff;
   border-top: 1px solid var(--line);
   box-shadow: 0 -6px 16px rgba(0,0,0,0.06);
+}
+.action-bar button {
+  flex: 0 1 auto;
+  white-space: nowrap;
 }
 .action-bar #calculate {
   background: var(--accent);
@@ -253,8 +276,9 @@ details.notes summary { cursor: pointer; font-weight: 600; }
 @media (max-width: 640px) {
   .banner, main { padding: 0.75rem; }
   .panel { padding: 0.75rem; }
-  #inputs-panel { padding-bottom: 6.5rem; }
+  #inputs-panel { padding-bottom: 8.75rem; }
   .action-bar { margin: 1rem -0.75rem -0.75rem; }
+  .action-bar button { flex: 1 1 auto; }
   table { min-width: 720px; }
 }
 

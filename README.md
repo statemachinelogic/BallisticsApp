@@ -12,6 +12,8 @@ Then open [http://127.0.0.1:8080](http://127.0.0.1:8080). The server binds to th
 
 Calculation works with no network after the files are present. After the first visit, the service worker can keep the static app available offline. Weather fetch needs the network at the moment of the fetch. Manual weather and ICAO standard work offline.
 
+Rifle inputs, profiles, weather, and coordinates stay in memory for the current tab only. Download a session JSON file if you want to keep a setup for a later visit.
+
 ## Tests
 
 ```bash
@@ -22,7 +24,7 @@ The suite includes the Round 2 S1–S12 golden scenarios. CI runs the same `npm 
 
 ## Same static files later
 
-The production artifact is this static tree: `index.html`, `css/`, `js/`, `engine/`, `icons/`, `sw.js`, and `manifest.webmanifest`. A later host only needs to serve those files over HTTPS, with a Content Security Policy that allows the app, the service worker, and the Open-Meteo origins. Version 1 is not published to a public domain.
+The production artifact is this static tree: `index.html`, `css/`, `js/`, `engine/`, `icons/`, `sw.js`, `manifest.webmanifest`, and `_headers`. A later host only needs to serve those files over HTTPS, with a Content Security Policy that allows the app, the service worker, and the Open-Meteo origins. Prefer a host that can send the `_headers` security headers. Version 1 is not published to a public domain.
 
 ## Documentation
 

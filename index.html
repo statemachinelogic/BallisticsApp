@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'">
   <meta name="theme-color" content="#1f4e79">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Trajectory calculator</title>
@@ -74,7 +75,7 @@
       <div class="grid load-row">
         <fieldset>
           <legend>Rifle, sight, and zero</legend>
-          <label>Rifle or barrel name <input id="rifleName" type="text" maxlength="80"></label>
+          <label>Rifle or barrel name <input id="rifleName" type="text" maxlength="80" autocomplete="off"></label>
           <label>Zero range <span class="unit-suffix" data-unit="distanceUnit">yd</span> <input id="zeroRange" type="number" step="any" value="100"></label>
           <p class="warn" data-warn="zeroRange"></p>
           <label>Sight height <span class="unit-suffix" data-unit="sightUnit">in</span> <input id="sightHeight" type="number" step="any" value="1.5"></label>
@@ -106,7 +107,7 @@
             </select>
           </label>
           <p class="help">Presets fill typical published values. Confirm BC, drag model, and muzzle velocity for your lot.</p>
-          <label>Ammunition name <input id="ammunitionName" type="text" maxlength="80"></label>
+          <label>Ammunition name <input id="ammunitionName" type="text" maxlength="80" autocomplete="off"></label>
           <label>Caliber / diameter <span class="unit-suffix" data-unit="caliberUnit">in</span> <input id="caliber" type="number" step="any"></label>
           <p class="warn" data-warn="caliber"></p>
           <label>Bullet weight <span class="unit-suffix" data-unit="weightUnit">gr</span> <input id="weight" type="number" step="any"></label>
@@ -249,14 +250,14 @@
         <fieldset class="location-card">
           <legend>Location &amp; Weather</legend>
           <p class="help">Search a place or enter coordinates. The place is shown before any fetch. Device location is used only if you ask. Fetched weather is a starting point and must be confirmed or edited. Weather wind is not a confirmed shooting wind.</p>
-          <label>Place name <input id="placeQuery" type="text"></label>
+          <label>Place name <input id="placeQuery" type="text" autocomplete="off"></label>
           <button type="button" id="searchPlace">Search place</button>
           <button type="button" id="useDeviceLocation">Use my location</button>
           <div id="placeResults"></div>
           <p id="selectedPlace">No place selected.</p>
           <div class="location-grid">
-            <label>Latitude <input id="latitude" type="number" step="any"></label>
-            <label>Longitude <input id="longitude" type="number" step="any"></label>
+            <label>Latitude <input id="latitude" type="number" step="any" autocomplete="off"></label>
+            <label>Longitude <input id="longitude" type="number" step="any" autocomplete="off"></label>
           </div>
           <button type="button" id="fetchWeather">Fetch current weather</button>
           <p id="weatherFetchError" class="status-error" role="status" hidden></p>
@@ -321,8 +322,8 @@
         <p class="help">If bullet length is blank, a length is estimated from caliber and weight. Right-hand twist drifts right.</p>
         <label class="check"><input id="coriolisEnabled" type="checkbox"> Include Coriolis and Eötvös</label>
         <div class="truing-grid">
-          <label>Shooter latitude, degrees <input id="shooterLatitude" type="number" step="any" placeholder="-90 to 90"></label>
-          <label>Shooting azimuth, degrees <input id="shootingAzimuth" type="number" step="any" placeholder="0 north, 90 east"></label>
+          <label>Shooter latitude, degrees <input id="shooterLatitude" type="number" step="any" placeholder="-90 to 90" autocomplete="off"></label>
+          <label>Shooting azimuth, degrees <input id="shootingAzimuth" type="number" step="any" placeholder="0 north, 90 east" autocomplete="off"></label>
         </div>
         <p class="help">Azimuth is compass direction of fire: 0° north, 90° east. Northern Hemisphere shots deflect right. An eastbound shot is slightly high; a westbound shot is slightly low.</p>
         <p class="warn" data-warn="elr"></p>
@@ -330,12 +331,19 @@
 
       <fieldset>
         <legend>Saved profiles</legend>
-        <p class="help">Profiles stay in this browser and store the units they were saved with. Loading a profile converts those values into the units currently selected. A profile saved without units, or a corrupt profile, cannot be used to calculate.</p>
-        <label>Profile name <input id="profileName" type="text" maxlength="80"></label>
+        <p class="help">Profiles stay in memory for this session only and store the units they were saved with. Loading a profile converts those values into the units currently selected. Download a JSON file if you want to keep profiles and the current setup for a later visit. A profile saved without units, or a corrupt profile, cannot be used to calculate.</p>
+        <label>Profile name <input id="profileName" type="text" maxlength="80" autocomplete="off"></label>
         <button type="button" id="saveProfile">Save rifle and ammunition profile</button>
         <label>Load profile <select id="profileSelect"></select></label>
         <button type="button" id="loadProfile">Load profile</button>
         <button type="button" id="deleteProfile">Delete profile</button>
+        <div class="session-actions">
+          <button type="button" id="downloadSession">Download session / profiles (.json)</button>
+          <label class="file-import">Import (.json)
+            <input id="importSession" type="file" accept="application/json,.json">
+          </label>
+        </div>
+        <p id="sessionStatus" class="help" role="status"></p>
         <p class="warn" data-warn="profile"></p>
       </fieldset>
 
@@ -344,6 +352,7 @@
       <div class="action-bar" id="actionBar">
         <button type="button" id="calculate" disabled>Calculate trajectory</button>
         <button type="button" id="resetInputs">Reset inputs</button>
+        <button type="button" id="clearSession">Clear session</button>
       </div>
     </section>
 
@@ -374,8 +383,8 @@
     <section class="panel" id="export-panel" hidden>
       <h2>Export</h2>
       <p>Exports are created on this device. If an export includes location, coordinates, or fetched weather, that information leaves the device inside the file.</p>
-      <label><input id="omitCoordinates" type="checkbox"> Omit precise coordinates, keep place name</label>
-      <label><input id="omitLocation" type="checkbox"> Omit location entirely</label>
+      <label><input id="omitCoordinates" type="checkbox" checked> Omit precise coordinates, keep place name</label>
+      <label><input id="omitLocation" type="checkbox" checked> Omit location entirely</label>
       <div class="shortcuts">
         <button type="button" id="exportPdf">Export PDF</button>
         <button type="button" id="exportCsv">Export CSV</button>
@@ -391,8 +400,9 @@
 
     <section class="panel privacy">
       <h2>Privacy</h2>
-      <p>Rifle inputs, results, profiles, and exports stay in this browser unless you share an export file. There is no account and no analytics. A weather fetch, including Fill local weather, sends the selected or device location to Open-Meteo, which also sees normal network metadata such as IP address. Calculation inputs are not sent to Open-Meteo.</p>
-      <button type="button" id="clearData">Clear local data</button>
+      <p>Rifle inputs, results, profiles, weather, and coordinates stay in memory for this session only. Closing or reloading the tab leaves none of that data in browser storage. Download a JSON file if you want to keep profiles and the current setup. There is no account and no analytics. A weather fetch, including Fill local weather, sends the selected or device location to Open-Meteo, which also sees normal network metadata such as IP address. Calculation inputs are not sent to Open-Meteo. Range-card exports omit location and coordinates unless you uncheck the privacy boxes.</p>
+      <p class="help">Reset inputs restores the default form and keeps profiles saved in this session. Clear session wipes in-memory profiles, inputs, weather, places, and results.</p>
+      <button type="button" id="clearSessionPrivacy">Clear session</button>
     </section>
   </main>
 

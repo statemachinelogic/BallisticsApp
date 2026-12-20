@@ -1,3 +1,5 @@
+import { escapeHtml } from "./escape.js";
+
 function niceMax(value) {
   if (!(value > 0)) return 1;
   const exp = 10 ** Math.floor(Math.log10(value));
@@ -37,7 +39,7 @@ function panel({ x, yOf, left, right, top, bottom, ticks, color, points, title, 
     : `<line class="los-line" x1="${left}" y1="${zeroY}" x2="${right}" y2="${zeroY}" stroke="#1b1b1b" stroke-width="1.4" stroke-dasharray="4 3"></line>
        <text x="${right - 4}" y="${zeroY - 4}" text-anchor="end" font-size="10" fill="#1b1b1b">${zeroLabel}</text>`;
   return `
-    <text x="${left}" y="${top - 6}" font-size="12" fill="${color}">${title}</text>
+    <text x="${left}" y="${top - 6}" font-size="12" fill="${color}">${escapeHtml(title)}</text>
     <line x1="${left}" y1="${top}" x2="${left}" y2="${bottom}" stroke="#8a8a8a"></line>
     <line x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}" stroke="#8a8a8a"></line>
     ${yTicks}
@@ -45,7 +47,7 @@ function panel({ x, yOf, left, right, top, bottom, ticks, color, points, title, 
     ${xTicks}
     <polyline fill="none" stroke="${color}" stroke-width="2.2" points="${polyline(points)}"></polyline>
     ${overlay ? `<polyline fill="none" stroke="${overlay.color}" stroke-width="2.2" stroke-dasharray="${overlay.dash || "6 4"}" points="${polyline(overlay.points)}"></polyline>` : ""}
-    <text x="${(left + right) / 2}" y="${bottom + 30}" text-anchor="middle" font-size="11" fill="#444">Range (${rangeUnit})</text>
+    <text x="${(left + right) / 2}" y="${bottom + 30}" text-anchor="middle" font-size="11" fill="#444">Range (${escapeHtml(rangeUnit)})</text>
   `;
 }
 
@@ -94,9 +96,9 @@ export function trajectoryChartSvg(rows, options = {}) {
   const legend = compareRows.length
     ? `<g class="chart-legend">
         <line x1="${left}" y1="${height - 10}" x2="${left + 22}" y2="${height - 10}" stroke="#1f4e79" stroke-width="2.2"></line>
-        <text x="${left + 26}" y="${height - 6}" font-size="11" fill="#1f4e79">${options.primaryLabel || "Load A"}</text>
+        <text x="${left + 26}" y="${height - 6}" font-size="11" fill="#1f4e79">${escapeHtml(options.primaryLabel || "Load A")}</text>
         <line x1="${left + 120}" y1="${height - 10}" x2="${left + 142}" y2="${height - 10}" stroke="#0f766e" stroke-width="2.2" stroke-dasharray="6 4"></line>
-        <text x="${left + 146}" y="${height - 6}" font-size="11" fill="#0f766e">${options.compareLabel || "Load B"}</text>
+        <text x="${left + 146}" y="${height - 6}" font-size="11" fill="#0f766e">${escapeHtml(options.compareLabel || "Load B")}</text>
       </g>`
     : "";
   const chartHeight = compareRows.length ? height + 18 : height;

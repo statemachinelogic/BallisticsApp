@@ -30,20 +30,23 @@ import { clockFromDegrees, degreesFromClock, presetById } from "./presets.js";
 import { trajectoryChartSvg } from "./chart.js";
 import { formatTruingProvenance, truingRecordFromSolution, truingSolverSummary } from "./truing-note.js";
 import { alignComparisonRows, chartSeriesFromDisplay, snapshotLoad } from "./compare.js";
-import { buildPocketDopeHtml, buildPocketDopeSvg } from "./pocket.js";
+import { buildPocketDopeSvg } from "./pocket.js";
 import { registerServiceWorker } from "./pwa.js";
 import {
-  clearLocalData,
-  loadInputs,
+  clearSessionMemory,
   loadPlaces,
   loadProfiles,
-  loadWeather,
   profileIsValid,
-  saveInputs,
+  purgeLegacyLocalStorage,
   savePlaces,
   saveProfiles,
-  saveWeather,
 } from "./storage.js";
+import { applyAllowedForm } from "./form-apply.js";
+import {
+  buildSessionExport,
+  parseSessionImport,
+  sessionImportErrorMessage,
+} from "./session-file.js";
 import {
   cachedWeatherSummary,
   failedFetchKeepsLast,
@@ -65,7 +68,8 @@ import {
 import { buildCsv, buildPdf, buildXlsx, downloadBlob, locationForExport } from "./export.js";
 
 const $ = (id) => document.getElementById(id);
-const storage = window.localStorage;
+const LOCAL_WEATHER_IDLE = "Optional. Uses device location only when you click. Fields stay editable after a fill.";
+let defaultFormSnapshot = null;
 
 const state = {
   weatherCache: null,
@@ -150,19 +154,7 @@ function readForm() {
 }
 
 function applyForm(form) {
-  if (!form) return;
-  for (const [key, value] of Object.entries(form)) {
-    if (!$(key) || value == null) continue;
-    if ($(key).type === "checkbox") {
-      $(key).checked = Boolean(value);
-      continue;
-    }
-    if (key === "atmosphereMode" && value === "fetched-unconfirmed") {
-      $(key).value = "confirmed-fetch";
-    } else {
-      $(key).value = value;
-    }
-  }
+  applyAllowedForm(form, $);
 }
 
 function currentUnits() {
@@ -389,9 +381,7 @@ function clearResults() {
 }
 
 function persist() {
-  if (state.corruptStorage) return;
-  const form = readForm();
-  saveInputs(storage, form, { truingProvenance: state.truingProvenance });
+  // Session state stays in memory. Closing or reloading the tab discards it.
 }
 
 function toEngineInput(form) {
@@ -623,7 +613,7 @@ function renderResult(result, form) {
   });
 
   $("resultCard").innerHTML = `
-    <p class="disclaimer">${result.estimateStatement} ${result.omissionStatement}</p>
+    <p class="disclaimer">${escapeHtml(result.estimateStatement)} ${escapeHtml(result.omissionStatement)}</p>
     <div class="kpi-strip">
       <div class="kpi"><span class="k">Zero</span><span class="v">${formatAngle(result.zero.zeroCorrection)} ${form.angularUnit === "MIL" ? "MIL" : "MOA"}</span></div>
       <div class="kpi"><span class="k">Air density / DA</span><span class="v">${result.atmosphere.densityKgM3.toFixed(3)} kg/m³<br>${formatDensityAltitude(result.atmosphere.densityAltitudeM, form.distanceUnit)}</span></div>
@@ -632,7 +622,7 @@ function renderResult(result, form) {
       ${result.truingProvenance ? `<div class="kpi"><span class="k">Truing</span><span class="v">${escapeHtml(result.truingProvenance)}</span></div>` : ""}
     </div>
     <div class="chart-wrap">${chart}</div>
-    <p class="help">Chart drop is signed: negative is above the line of sight, positive is below.${lateral.note || " No wind is entered, so the chart shows drop only."}</p>
+    <p class="help">Chart drop is signed: negative is above the line of sight, positive is below.${escapeHtml(lateral.note || " No wind is entered, so the chart shows drop only.")}</p>
     <h3>Range table</h3>
     <p class="help">Drop is relative to the line of sight. Positive drop is below the line of sight. Come-up clicks use ${escapeHtml(clickLabel)}. Ranges are ${form.distanceBasis === "horizontal" ? "horizontal" : "line-of-sight"}.${Math.abs(Number(form.shootingAngle || 0)) > 0.05 ? " On an inclined shot the level-zero range is marked “level zero”; drop at that range is not necessarily zero." : ""}</p>
     <div class="legend">
@@ -644,13 +634,13 @@ function renderResult(result, form) {
       <table>
         <thead>
           <tr>
-            <th>Range (${form.distanceUnit})</th>
+            <th>Range (${escapeHtml(form.distanceUnit)})</th>
             <th>Drop below LOS (+) (${escapeHtml(form.sightUnit)})</th>
             <th>Come-up (${escapeHtml(form.angularUnit)})</th>
             <th>Elev clicks</th>
             ${wind ? `<th>${escapeHtml(lateral.column)}</th><th>${escapeHtml(lateral.clicks)}</th>` : ""}
-            <th>Velocity (${form.velocityUnit})</th>
-            <th>Calculated energy (${form.energyUnit})</th>
+            <th>Velocity (${escapeHtml(form.velocityUnit)})</th>
+            <th>Calculated energy (${escapeHtml(form.energyUnit)})</th>
             <th>Time of flight (s)</th>
           </tr>
         </thead>
@@ -663,7 +653,7 @@ function renderResult(result, form) {
       <p>${result.zero.confirmed
         ? `Level zero is confirmed: calculated drop relative to the level line of sight is ${formatDrop(result.zero.dropM, form.sightUnit)} ${escapeHtml(form.sightUnit)}, within the numerical tolerance, for sight height ${escapeHtml(form.sightHeight)} ${escapeHtml(form.sightUnit)}, zero range ${escapeHtml(form.zeroRange)} ${escapeHtml(form.distanceUnit)}, and the atmosphere shown.`
         : "Zero confirmation failed."}</p>
-      <p>Zero correction: ${formatAngle(result.zero.zeroCorrection)} ${form.angularUnit === "MIL" ? "milliradian" : "MOA"} above a level line of sight. The zero is solved on level ground, then the bore is rotated by the shooting angle of this shot. A shooter who is already zeroed on level ground dials or holds the come-up from this zero.</p>
+      <p>Zero correction: ${escapeHtml(formatAngle(result.zero.zeroCorrection))} ${form.angularUnit === "MIL" ? "milliradian" : "MOA"} above a level line of sight. The zero is solved on level ground, then the bore is rotated by the shooting angle of this shot. A shooter who is already zeroed on level ground dials or holds the come-up from this zero.</p>
       <p>Air density and speed of sound follow ICAO lapse with height along the trajectory, starting from the firing-point atmosphere.</p>
       <h3>Optional ELR physics</h3>
       <p>${escapeHtml(result.omissionStatement)}</p>
@@ -673,20 +663,20 @@ function renderResult(result, form) {
       ${result.coriolis ? `<p>Coriolis inputs: latitude ${escapeHtml(String(result.coriolis.latitudeDeg))}°, azimuth ${escapeHtml(String(result.coriolis.azimuthDeg))}°.</p>` : ""}
       ${result.truingProvenance ? `<h3>Truing</h3><p>${escapeHtml(result.truingProvenance)}</p>` : ""}
       <h3>Atmosphere</h3>
-      <p>${result.atmosphereLabel}. Density ${result.atmosphere.densityKgM3.toFixed(4)} kg/m³. Speed of sound ${result.atmosphere.speedOfSoundMps.toFixed(2)} m/s. Density altitude ${formatDensityAltitude(result.atmosphere.densityAltitudeM, form.distanceUnit)}.</p>
+      <p>${escapeHtml(result.atmosphereLabel)}. Density ${result.atmosphere.densityKgM3.toFixed(4)} kg/m³. Speed of sound ${result.atmosphere.speedOfSoundMps.toFixed(2)} m/s. Density altitude ${escapeHtml(formatDensityAltitude(result.atmosphere.densityAltitudeM, form.distanceUnit))}.</p>
       <p>Station pressure used: ${(result.atmosphere.stationPressurePa / 100).toFixed(2)} hPa.
         ${result.atmosphere.seaLevelPressurePa != null ? ` Sea-level pressure: ${(result.atmosphere.seaLevelPressurePa / 100).toFixed(2)} hPa.` : ""}
         ${result.atmosphere.conversionApplied ? " Sea-level pressure was converted to station pressure with altitude." : " Altitude was not applied a second time."}</p>
       <p>Angular unit: ${form.angularUnit === "MIL" ? "milliradian" : "true MOA"}. Distance unit: ${escapeHtml(form.distanceUnit)}. Shooting angle ${escapeHtml(form.shootingAngle || 0)}°.</p>
-      <p>${ROUNDING_STATEMENT}</p>
-      <p>${result.energyStatement} ${result.headwindStatement}</p>
-      <div class="meta">Engine ${result.engineVersion}
-Model ${result.modelName}
-Drag ${result.dragModel} / ${result.dragTableId} ${result.dragTableVersion}
-${result.bcReferenceNote}
-Atmosphere ${result.atmosphereModel}; mode ${result.atmosphereMode}
-Integration ${result.integrationMethod}, fixed step ${result.integrationStepS} s
-Timestamp ${result.timestamp}
+      <p>${escapeHtml(ROUNDING_STATEMENT)}</p>
+      <p>${escapeHtml(result.energyStatement)} ${escapeHtml(result.headwindStatement)}</p>
+      <div class="meta">Engine ${escapeHtml(result.engineVersion)}
+Model ${escapeHtml(result.modelName)}
+Drag ${escapeHtml(result.dragModel)} / ${escapeHtml(result.dragTableId)} ${escapeHtml(result.dragTableVersion)}
+${escapeHtml(result.bcReferenceNote)}
+Atmosphere ${escapeHtml(result.atmosphereModel)}; mode ${escapeHtml(result.atmosphereMode)}
+Integration ${escapeHtml(result.integrationMethod)}, fixed step ${escapeHtml(String(result.integrationStepS))} s
+Timestamp ${escapeHtml(result.timestamp)}
 Rifle ${escapeHtml(form.rifleName || "(none)")}
 Ammunition ${escapeHtml(form.ammunitionName || "(none)")}
 Zero ${escapeHtml(form.zeroRange)} ${escapeHtml(form.distanceUnit)}; sight ${escapeHtml(form.sightHeight)} ${escapeHtml(form.sightUnit)}; zero height ${escapeHtml(form.zeroHeight || 0)}
@@ -696,8 +686,8 @@ Wind ${escapeHtml(form.windSpeed || 0)} ${escapeHtml(form.windUnit)} from ${esca
 Defaults: ${escapeHtml((result.provenance.defaultsUsed || []).join(", ") || "none")}
 Weather source: ${escapeHtml(weather.source || result.atmosphereMode)}${weather.source === "fetched" && weather.provider ? `; ${escapeHtml(weather.provider)}` : ""}${weather.source === "fetched" && weather.placeName ? `; ${escapeHtml(weather.placeName)}` : ""}${weather.source === "fetched" && formatCoordinates(weather.latitude, weather.longitude) ? `; ${escapeHtml(formatCoordinates(weather.latitude, weather.longitude))}` : ""}
 Last row ${escapeHtml(last.range || "")} ${escapeHtml(form.distanceUnit)}
-${result.omissionStatement}
-${result.estimateStatement}</div>
+${escapeHtml(result.omissionStatement)}
+${escapeHtml(result.estimateStatement)}</div>
       <p class="help">Chronograph error, BC uncertainty, atmosphere error, and wind error move the result. Aerodynamic jump is omitted. Spin drift and Coriolis are omitted unless Advanced physics (ELR) is enabled.</p>
     </details>
   `;
@@ -805,7 +795,7 @@ function drawCardImage() {
 }
 
 function refreshProfiles() {
-  const loaded = loadProfiles(storage);
+  const loaded = loadProfiles();
   const select = $("profileSelect");
   select.innerHTML = "";
   if (!loaded.ok) {
@@ -885,14 +875,14 @@ function selectPlace(place) {
   $("selectedPlace").textContent = selectedPlaceLabel(place);
   $("latitude").value = formatCoordinate(place.latitude);
   $("longitude").value = formatCoordinate(place.longitude);
-  const recent = loadPlaces(storage).filter((p) => p.name !== place.name);
+  const recent = loadPlaces().filter((p) => p.name !== place.name);
   recent.unshift(place);
-  savePlaces(storage, recent);
+  savePlaces(recent);
   renderRecent();
 }
 
 function renderRecent() {
-  const places = loadPlaces(storage);
+  const places = loadPlaces();
   $("recentPlaces").innerHTML = places.length
     ? `Recent places: ${places.map((p) => escapeHtml(p.name)).join("; ")}`
     : "";
@@ -938,7 +928,6 @@ async function onFetchWeather(options = {}) {
     cache.placeName = state.selectedPlace?.name || options.placeOnSuccess?.name || "Entered coordinates";
     state.weatherCache = cache;
     state.weatherConfirmed = false;
-    saveWeather(storage, cache);
     $("atmosphereMode").value = "confirmed-fetch";
     $("temperature").value = field("tempUnit") === "F" ? ((cache.temperatureC * 9) / 5 + 32).toFixed(1) : cache.temperatureC;
     $("humidity").value = cache.humidityPercent;
@@ -951,7 +940,7 @@ async function onFetchWeather(options = {}) {
     }
     $("weatherConfirm").checked = false;
     setWeatherFetchError("");
-    setLocalWeatherStatus("Optional. Uses device location only when you click. Fields stay editable after a fill.");
+    setLocalWeatherStatus(LOCAL_WEATHER_IDLE);
     refreshWeatherStatus();
     clearResults();
     showValidation();
@@ -968,7 +957,7 @@ async function onFetchWeather(options = {}) {
       setWeatherFetchError(state.fetchError);
       refreshWeatherStatus();
       if ($("localWeatherStatus") && /Local weather fill failed/.test($("localWeatherStatus").textContent)) {
-        setLocalWeatherStatus("Optional. Uses device location only when you click. Fields stay editable after a fill.");
+        setLocalWeatherStatus(LOCAL_WEATHER_IDLE);
       }
     }
   }
@@ -1183,7 +1172,7 @@ function runCompare() {
     }
     state.loadB = snapshotLoad(state.lastResult, state.displayRows, state.lastResult.displayForm || form, "Load B");
   } else if (source === "profile") {
-    const loaded = loadProfiles(storage);
+    const loaded = loadProfiles();
     const profile = loaded.profiles.find((p) => p.id === field("profileSelect"));
     if (!profileIsValid(profile)) {
       $("compareStatus").textContent = "Select a valid saved profile to use as Load B.";
@@ -1243,7 +1232,6 @@ function downloadPocket() {
   if (!state.lastResult) return;
   const svg = renderPocketPreview();
   downloadBlob("pocket-dope.svg", new Blob([svg], { type: "image/svg+xml" }));
-  const html = buildPocketDopeHtml(state.lastResult, state.displayRows, exportOptions());
   const img = new Image();
   const blob = new Blob([svg], { type: "image/svg+xml" });
   const url = URL.createObjectURL(blob);
@@ -1262,7 +1250,6 @@ function downloadPocket() {
   };
   img.src = url;
   $("exportStatus").textContent = "Pocket DOPE card created on this device.";
-  void html;
 }
 
 function bind() {
@@ -1361,7 +1348,7 @@ function bind() {
     showValidation();
   });
   $("saveProfile").addEventListener("click", () => {
-    const loaded = loadProfiles(storage);
+    const loaded = loadProfiles();
     if (!loaded.ok) {
       state.corruptProfile = true;
       showValidation();
@@ -1388,11 +1375,11 @@ function bind() {
       return;
     }
     loaded.profiles.push(profile);
-    saveProfiles(storage, loaded.profiles);
+    saveProfiles(loaded.profiles);
     refreshProfiles();
   });
   $("loadProfile").addEventListener("click", () => {
-    const loaded = loadProfiles(storage);
+    const loaded = loadProfiles();
     const profile = loaded.profiles.find((p) => p.id === field("profileSelect"));
     if (!profileIsValid(profile)) {
       state.corruptProfile = true;
@@ -1411,34 +1398,24 @@ function bind() {
     showValidation();
   });
   $("deleteProfile").addEventListener("click", () => {
-    const loaded = loadProfiles(storage);
+    const loaded = loadProfiles();
     if (!loaded.ok) return;
-    saveProfiles(storage, loaded.profiles.filter((p) => p.id !== field("profileSelect")));
+    saveProfiles(loaded.profiles.filter((p) => p.id !== field("profileSelect")));
     state.corruptProfile = false;
     refreshProfiles();
     showValidation();
   });
   $("resetInputs").addEventListener("click", () => {
-    storage.removeItem("ballistics.v1.inputs");
-    storage.removeItem("ballistics.v1.weatherCache");
-    state.corruptStorage = false;
-    state.weatherCache = null;
-    state.fetchError = "";
-    state.selectedPlace = null;
-    $("placeQuery").value = "";
-    $("latitude").value = "";
-    $("longitude").value = "";
-    $("selectedPlace").textContent = "No place selected.";
-    clearPlaceSearchResults();
-    $("weatherStatus").textContent = "No cached weather.";
-    setWeatherFetchError("");
-    setLocalWeatherStatus("Optional. Uses device location only when you click. Fields stay editable after a fill.");
-    window.location.reload();
+    resetInputs({ keepProfiles: true });
   });
-  $("clearData").addEventListener("click", () => {
-    clearLocalData(storage);
-    window.location.reload();
+  $("clearSession").addEventListener("click", () => {
+    clearSession();
   });
+  $("clearSessionPrivacy").addEventListener("click", () => {
+    clearSession();
+  });
+  $("downloadSession").addEventListener("click", downloadSessionFile);
+  $("importSession").addEventListener("change", onImportSessionFile);
   $("exportCsv").addEventListener("click", () => {
     if (!state.lastResult) return;
     downloadBlob("range-card.csv", new Blob([buildCsv(state.lastResult, state.displayRows, exportOptions())], { type: "text/csv" }));
@@ -1473,16 +1450,129 @@ function bind() {
   });
 }
 
-function init() {
-  const stored = loadInputs(storage);
-  if (!stored.ok) {
-    state.corruptStorage = true;
-  } else if (stored.value) {
-    applyForm(stored.value);
-    state.truingProvenance = stored.truingProvenance || null;
+function snapshotDefaultForm() {
+  return {
+    ...readForm(),
+    spinDriftEnabled: $("spinDriftEnabled").checked,
+    coriolisEnabled: $("coriolisEnabled").checked,
+  };
+}
+
+function restorePrivacyExportDefaults() {
+  $("omitCoordinates").checked = true;
+  $("omitLocation").checked = true;
+}
+
+function clearLocationAndWeather() {
+  state.weatherCache = null;
+  state.weatherConfirmed = false;
+  state.fetchError = "";
+  state.selectedPlace = null;
+  state.localWeatherFilledAt = "";
+  $("placeQuery").value = "";
+  $("latitude").value = "";
+  $("longitude").value = "";
+  $("selectedPlace").textContent = "No place selected.";
+  $("fetchedBox").hidden = true;
+  $("weatherConfirm").checked = false;
+  $("staleAccept").checked = false;
+  clearPlaceSearchResults();
+  $("weatherStatus").textContent = "No cached weather.";
+  setWeatherFetchError("");
+  setLocalWeatherStatus(LOCAL_WEATHER_IDLE);
+  renderRecent();
+}
+
+function resetInputs({ keepProfiles = true } = {}) {
+  state.corruptStorage = false;
+  state.corruptProfile = false;
+  if (defaultFormSnapshot) applyForm(defaultFormSnapshot);
+  $("profileName").value = "";
+  $("loadPreset").value = "";
+  $("windClock").value = "";
+  $("truingRange").value = "";
+  $("truingDrop").value = "";
+  clearTruingProvenance();
+  if (!keepProfiles) {
+    clearSessionMemory();
+    purgeLegacyLocalStorage();
   }
-  const weather = loadWeather(storage);
-  if (weather.ok) state.weatherCache = weather.value;
+  clearLocationAndWeather();
+  restorePrivacyExportDefaults();
+  state.loadA = null;
+  state.loadB = null;
+  state.comparisonRows = [];
+  $("compareStatus").textContent = "";
+  clearResults();
+  refreshProfiles();
+  state.lastUnits = currentUnits();
+  state.lastTwistUnit = field("twistUnit");
+  if ($("sessionStatus")) $("sessionStatus").textContent = "";
+  showValidation();
+}
+
+function clearSession() {
+  resetInputs({ keepProfiles: false });
+  $("sessionStatus").textContent = "Session cleared. Profiles, inputs, weather, and results were removed from memory.";
+}
+
+function downloadSessionFile() {
+  const payload = buildSessionExport({
+    form: readForm(),
+    profiles: loadProfiles().profiles,
+    truingProvenance: state.truingProvenance,
+  });
+  downloadBlob("ballistics-session-v1.json", new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
+  $("sessionStatus").textContent = "Session JSON created on this device. Weather coordinates are not included.";
+}
+
+async function onImportSessionFile(event) {
+  const input = event.target;
+  const file = input.files && input.files[0];
+  input.value = "";
+  if (!file) return;
+  if (file.size > 256 * 1024) {
+    $("sessionStatus").textContent = "That file is larger than 256 KB. Choose a smaller session JSON file.";
+    return;
+  }
+  let text;
+  try {
+    text = await file.text();
+  } catch {
+    $("sessionStatus").textContent = "That file could not be read. The current session was left unchanged.";
+    return;
+  }
+  const parsed = parseSessionImport(text, { byteLength: file.size });
+  if (!parsed.ok) {
+    $("sessionStatus").textContent = sessionImportErrorMessage(parsed.error);
+    return;
+  }
+  applyForm(parsed.session.form);
+  saveProfiles(parsed.session.profiles);
+  state.truingProvenance = parsed.session.truingProvenance;
+  state.corruptProfile = false;
+  state.weatherCache = null;
+  state.weatherConfirmed = false;
+  state.selectedPlace = null;
+  $("latitude").value = "";
+  $("longitude").value = "";
+  $("placeQuery").value = "";
+  $("selectedPlace").textContent = "No place selected.";
+  clearPlaceSearchResults();
+  $("weatherStatus").textContent = "No cached weather.";
+  $("fetchedBox").hidden = true;
+  refreshProfiles();
+  clearResults();
+  state.lastUnits = currentUnits();
+  state.lastTwistUnit = field("twistUnit");
+  showValidation();
+  $("sessionStatus").textContent = "Session JSON imported into memory for this visit.";
+}
+
+function init() {
+  purgeLegacyLocalStorage();
+  defaultFormSnapshot = snapshotDefaultForm();
+  restorePrivacyExportDefaults();
   refreshProfiles();
   renderRecent();
   refreshWeatherStatus();

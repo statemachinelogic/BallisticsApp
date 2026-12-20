@@ -1,4 +1,4 @@
-const CACHE_VERSION = "ballistics-static-v2.0.14";
+const CACHE_VERSION = "ballistics-static-v2.0.17";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
@@ -18,6 +18,8 @@ const PRECACHE_URLS = [
   "./js/weather.js",
   "./js/compare.js",
   "./js/pocket.js",
+  "./js/form-apply.js",
+  "./js/session-file.js",
   "./engine/index.js",
   "./engine/calculate.js",
   "./engine/atmosphere.js",
@@ -51,6 +53,24 @@ function isWeatherRequest(url) {
   return url.hostname === "api.open-meteo.com" || url.hostname === "geocoding-api.open-meteo.com";
 }
 
+const PRECACHE_PATHS = new Set(PRECACHE_URLS.map((entry) => {
+  if (entry === "./") return "/";
+  return `/${entry.replace(/^\.\//, "")}`;
+}));
+
+function isPrecacheRequest(url) {
+  if (url.pathname === "/" || url.pathname === "/index.html") return true;
+  return PRECACHE_PATHS.has(url.pathname);
+}
+
+async function isAppShellResponse(response) {
+  if (!response || !response.ok) return false;
+  const type = String(response.headers.get("content-type") || "");
+  if (!type.includes("text/html")) return false;
+  const html = await response.clone().text();
+  return html.includes('id="inputs-panel"') && html.includes("Trajectory calculator");
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
@@ -59,9 +79,16 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request).then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE_VERSION).then((cache) => cache.put("./index.html", copy));
+      fetch(request).then(async (response) => {
+        try {
+          if (await isAppShellResponse(response)) {
+            const copy = response.clone();
+            const cache = await caches.open(CACHE_VERSION);
+            await cache.put("./index.html", copy);
+          }
+        } catch {
+          // Keep serving the navigation response even if the shell cache update fails.
+        }
         return response;
       }).catch(() => caches.match("./index.html")),
     );
@@ -70,7 +97,7 @@ self.addEventListener("fetch", (event) => {
 
   event.respondWith(
     fetch(request).then((response) => {
-      if (response && response.ok && url.origin === self.location.origin) {
+      if (response && response.ok && url.origin === self.location.origin && isPrecacheRequest(url)) {
         const copy = response.clone();
         caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
       }

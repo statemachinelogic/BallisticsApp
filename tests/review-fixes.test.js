@@ -21,7 +21,7 @@ import {
   weatherFillFailureMessage,
   weatherProvenanceForResult,
 } from "../js/weather.js";
-import { loadInputs, saveInputs } from "../js/storage.js";
+import { buildSessionExport, parseSessionImport } from "../js/session-file.js";
 import { pocketHoldHeader } from "../js/pocket.js";
 import { truingSolverSummary } from "../js/truing-note.js";
 import { canCalculate } from "../js/validate.js";
@@ -155,19 +155,17 @@ test("truing solver summary states original and trued values once", () => {
   assert.equal(text.split("original").length, 2);
 });
 
-test("truing provenance persists with saved form state", () => {
-  const storage = {
-    data: new Map(),
-    getItem(k) { return this.data.has(k) ? this.data.get(k) : null; },
-    setItem(k, v) { this.data.set(k, String(v)); },
-    removeItem(k) { this.data.delete(k); },
-  };
+test("truing provenance survives a session JSON round-trip", () => {
   const provenance = { solveFor: "mv", originalLabel: "2480 ft/s", truedLabel: "2600 ft/s" };
-  saveInputs(storage, { mv: "2600" }, { truingProvenance: provenance });
-  const loaded = loadInputs(storage);
+  const exported = buildSessionExport({
+    form: { mv: "2600", dragModel: "G1", bcReference: "icao" },
+    profiles: [],
+    truingProvenance: provenance,
+  });
+  const loaded = parseSessionImport(JSON.stringify(exported));
   assert.equal(loaded.ok, true);
-  assert.equal(loaded.value.mv, "2600");
-  assert.deepEqual(loaded.truingProvenance, provenance);
+  assert.equal(loaded.session.form.mv, "2600");
+  assert.deepEqual(loaded.session.truingProvenance, provenance);
 });
 
 test("failed local weather fill does not report success from an older cache", () => {
@@ -385,11 +383,15 @@ test("manual coordinate edits clear the Place name box", () => {
   const useLocation = app.slice(useLocationStart, app.indexOf('$("weatherConfirm").addEventListener'));
   assert.match(useLocation, /clearPlaceQueryAndResults\(\)/);
   const resetStart = app.indexOf('$("resetInputs").addEventListener');
-  const resetFn = app.slice(resetStart, app.indexOf('$("clearData").addEventListener'));
-  assert.match(resetFn, /\$\("placeQuery"\)\.value = ""/);
-  assert.match(resetFn, /clearPlaceSearchResults\(\)/);
-  assert.match(resetFn, /setWeatherFetchError\(""\)/);
-  assert.match(resetFn, /No place selected/);
+  const resetFn = app.slice(resetStart, app.indexOf('$("clearSession").addEventListener'));
+  assert.match(resetFn, /resetInputs\(\{ keepProfiles: true \}\)/);
+  const resetImpl = app.slice(app.indexOf("function resetInputs"), app.indexOf("function clearSession"));
+  const clearLocation = app.slice(app.indexOf("function clearLocationAndWeather"), app.indexOf("function resetInputs"));
+  assert.match(resetImpl, /clearLocationAndWeather\(\)/);
+  assert.match(clearLocation, /\$\("placeQuery"\)\.value = ""/);
+  assert.match(clearLocation, /clearPlaceSearchResults\(\)/);
+  assert.match(clearLocation, /setWeatherFetchError\(""\)/);
+  assert.match(clearLocation, /No place selected/);
 });
 
 test("result and export location stay tied to weatherCache when coordinates are edited after a fetch", () => {

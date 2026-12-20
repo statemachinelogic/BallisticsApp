@@ -152,7 +152,8 @@ test("PWA helpers keep localhost registration optional and list static assets", 
   const sw = fs.readFileSync(new URL("../sw.js", import.meta.url), "utf8");
   const manifest = JSON.parse(fs.readFileSync(new URL("../manifest.webmanifest", import.meta.url), "utf8"));
   const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(sw, /ballistics-static-v2\.0\.14/);
+  assert.match(sw, /ballistics-static-v2\.0\.17/);
+  assert.match(sw, /isPrecacheRequest/);
   assert.match(html, /id="weatherFetchError"/);
   assert.match(html, /class="weather-row"/);
   assert.match(html, /class="shot-row"/);

@@ -88,7 +88,7 @@ export function validateForm(form) {
     errors.push({ field: "weatherConfirm", message: "Fetched weather is older than 60 minutes. Refresh it or accept the stale values." });
   }
   if (form.corruptStorage) {
-    errors.push({ field: "storage", message: "Stored calculation data is corrupt. Clear local data or restore valid inputs. Defaults were not substituted." });
+    errors.push({ field: "storage", message: "Session data is corrupt. Clear the session or restore valid inputs. Defaults were not substituted." });
   }
   if (form.corruptProfile) {
     errors.push({ field: "profile", message: "The selected profile is corrupt. Calculation is refused until a valid profile is loaded or the profile is cleared." });

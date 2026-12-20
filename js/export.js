@@ -21,9 +21,11 @@ export function lateralHoldExportLabel(result) {
   return "wind";
 }
 
-function csvEscape(value) {
+export function csvEscape(value) {
   let text = value == null ? "" : String(value);
-  if (/^[=+@\t\r]/.test(text) || (text.startsWith("-") && !/^-[0-9.]/.test(text))) {
+  const trimmed = text.trimStart();
+  const isSafeNumber = /^-?\d+(\.\d+)?$/.test(trimmed);
+  if (!isSafeNumber && (/^[=+\-@\t\r]/.test(trimmed) || /^[\t\r]/.test(text))) {
     text = `'${text}`;
   }
   if (/[",\n]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
@@ -297,9 +299,12 @@ function zipStore(files) {
 
 function xmlEscape(value) {
   return String(value ?? "")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 function sheetXml(rows) {

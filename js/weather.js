@@ -1,6 +1,10 @@
 export const WEATHER_STALE_MS = 60 * 60 * 1000;
 export const GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search";
 export const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
+export const FETCH_PRIVACY = Object.freeze({
+  referrerPolicy: "no-referrer",
+  credentials: "omit",
+});
 
 export function weatherAgeMs(cache, now = Date.now()) {
   if (!cache?.fetchedAt) return null;
@@ -86,7 +90,7 @@ export function cachedWeatherSummary(cache, now = Date.now()) {
 
 export async function searchPlaces(query, fetchImpl = fetch) {
   const url = `${GEOCODE_URL}?name=${encodeURIComponent(query)}&count=5`;
-  const response = await fetchImpl(url);
+  const response = await fetchImpl(url, FETCH_PRIVACY);
   if (!response.ok) throw new Error("Place search failed.");
   const body = await response.json();
   return (body.results || []).map((row) => ({
@@ -105,7 +109,7 @@ export async function fetchWeather(latitude, longitude, fetchImpl = fetch) {
     wind_speed_unit: "ms",
     timezone: "auto",
   });
-  const response = await fetchImpl(`${FORECAST_URL}?${params}`);
+  const response = await fetchImpl(`${FORECAST_URL}?${params}`, FETCH_PRIVACY);
   if (!response.ok) throw new Error("Weather fetch failed.");
   const body = await response.json();
   const current = body.current || {};

@@ -42,47 +42,66 @@ const csp = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
+  "frame-ancestors 'none'",
 ].join("; ");
+
+export const SECURITY_HEADERS = {
+  "Content-Security-Policy": csp,
+  "X-Frame-Options": "DENY",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "Permissions-Policy": "camera=(), microphone=(), payment=(), usb=(), interest-cohort=(), geolocation=(self)",
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Cross-Origin-Resource-Policy": "same-origin",
+  "Cache-Control": "no-store",
+};
 
 function isAllowed(file) {
   return allowedRoots.some((allowed) => file === allowed || file.startsWith(allowed + path.sep));
 }
 
-const server = http.createServer((req, res) => {
-  let pathname;
-  try {
-    pathname = decodeURIComponent(new URL(req.url || "/", `http://${host}`).pathname);
-  } catch {
-    res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
-    res.end("Bad request");
-    return;
-  }
-  let rel = pathname;
-  if (rel === "/") rel = "/index.html";
-  if (rel === "/favicon.ico") rel = "/icons/favicon.svg";
-  const file = path.normalize(path.join(root, rel));
-  if (!file.startsWith(root) || !isAllowed(file)) {
-    res.writeHead(file.startsWith(root) ? 404 : 403, { "Content-Type": "text/plain; charset=utf-8" });
-    res.end(file.startsWith(root) ? "Not found" : "Forbidden");
-    return;
-  }
-  fs.readFile(file, (err, data) => {
-    if (err) {
-      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
-      res.end("Not found");
+function send(res, status, extraHeaders, body) {
+  res.writeHead(status, { ...SECURITY_HEADERS, ...extraHeaders });
+  res.end(body);
+}
+
+export function createAppServer() {
+  return http.createServer((req, res) => {
+    let pathname;
+    try {
+      pathname = decodeURIComponent(new URL(req.url || "/", `http://${host}`).pathname);
+    } catch {
+      send(res, 400, { "Content-Type": "text/plain; charset=utf-8" }, "Bad request");
       return;
     }
-    res.writeHead(200, {
-      "Content-Type": types[path.extname(file)] || "application/octet-stream",
-      "Content-Security-Policy": csp,
-      "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "no-referrer",
-      "Cache-Control": "no-store",
+    let rel = pathname;
+    if (rel === "/") rel = "/index.html";
+    if (rel === "/favicon.ico") rel = "/icons/favicon.svg";
+    const file = path.normalize(path.join(root, rel));
+    if (!file.startsWith(root) || !isAllowed(file)) {
+      send(
+        res,
+        file.startsWith(root) ? 404 : 403,
+        { "Content-Type": "text/plain; charset=utf-8" },
+        file.startsWith(root) ? "Not found" : "Forbidden",
+      );
+      return;
+    }
+    fs.readFile(file, (err, data) => {
+      if (err) {
+        send(res, 404, { "Content-Type": "text/plain; charset=utf-8" }, "Not found");
+        return;
+      }
+      send(res, 200, {
+        "Content-Type": types[path.extname(file)] || "application/octet-stream",
+      }, data);
     });
-    res.end(data);
   });
-});
+}
 
-server.listen(port, host, () => {
-  console.log(`Ballistics calculator on http://${host}:${port}`);
-});
+const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isDirectRun) {
+  createAppServer().listen(port, host, () => {
+    console.log(`Ballistics calculator on http://${host}:${port}`);
+  });
+}

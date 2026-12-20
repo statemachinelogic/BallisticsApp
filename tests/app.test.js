@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { validateForm, canCalculate } from "../js/validate.js";
-import { loadInputs, saveInputs, clearLocalData, profileIsValid } from "../js/storage.js";
+import { profileIsValid, purgeLegacyLocalStorage, loadProfiles, saveProfiles, clearSessionMemory } from "../js/storage.js";
 import { failedFetchKeepsLast, isWeatherStale } from "../js/weather.js";
 import { buildCsv, buildPdf, buildXlsx, pdfSafe } from "../js/export.js";
 import { formatRange } from "../js/format.js";
@@ -16,6 +16,8 @@ import { escapeHtml } from "../js/escape.js";
 function memoryStorage() {
   const map = new Map();
   return {
+    get length() { return map.size; },
+    key: (i) => [...map.keys()][i] ?? null,
     getItem: (k) => (map.has(k) ? map.get(k) : null),
     setItem: (k, v) => map.set(k, String(v)),
     removeItem: (k) => map.delete(k),
@@ -68,14 +70,24 @@ test("failed fetch does not switch to ICAO", () => {
   assert.equal(kept.atmosphereMode, "manual");
 });
 
-test("corrupt stored inputs are detected", () => {
+test("legacy ballistics.v1 localStorage keys are purged on init", () => {
   const storage = memoryStorage();
   storage.setItem("ballistics.v1.inputs", "{not json");
-  assert.equal(loadInputs(storage).ok, false);
-  saveInputs(storage, validForm);
-  assert.equal(loadInputs(storage).ok, true);
-  clearLocalData(storage);
-  assert.equal(loadInputs(storage).value, null);
+  storage.setItem("ballistics.v1.profiles", "[]");
+  storage.setItem("unrelated", "keep");
+  const result = purgeLegacyLocalStorage(storage);
+  assert.equal(result.ok, true);
+  assert.equal(storage.getItem("ballistics.v1.inputs"), null);
+  assert.equal(storage.getItem("ballistics.v1.profiles"), null);
+  assert.equal(storage.getItem("unrelated"), "keep");
+});
+
+test("profiles stay in the in-memory session store", () => {
+  clearSessionMemory();
+  saveProfiles([{ id: "1", name: "Range rifle" }]);
+  assert.equal(loadProfiles().profiles[0].name, "Range rifle");
+  clearSessionMemory();
+  assert.equal(loadProfiles().profiles.length, 0);
 });
 
 test("corrupt profile is rejected", () => {
