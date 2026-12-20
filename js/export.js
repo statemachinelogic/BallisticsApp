@@ -85,7 +85,8 @@ export function buildCsv(result, displayRows, options = {}) {
     `range_${result.displayUnits.distanceUnit}`,
     `drop_${result.displayUnits.dropUnit}`,
     `come_up_${result.angularUnit}`,
-    ...(wind ? [`wind_hold_${result.angularUnit}`] : []),
+    `elev_clicks`,
+    ...(wind ? [`wind_hold_${result.angularUnit}`, "wind_clicks"] : []),
     `velocity_${result.displayUnits.velocityUnit}`,
     `energy_${result.displayUnits.energyUnit}`,
     "time_of_flight_s",
@@ -93,17 +94,22 @@ export function buildCsv(result, displayRows, options = {}) {
   ];
   lines.push(headers.join(","));
   for (const row of displayRows) {
-    const cols = [row.range, row.drop, row.elevation];
-    if (wind) cols.push(row.windHold);
+    const cols = [row.range, row.drop, row.elevation, row.elevationClicks || ""];
+    if (wind) cols.push(row.windHold, row.windClicks || "");
     cols.push(row.velocity, row.energy, row.timeS, row.isZeroRow ? "zero" : "");
     lines.push(cols.map(csvEscape).join(","));
   }
   return lines.join("\n");
 }
 
-function pdfSafe(text) {
+export function pdfSafe(text) {
   return String(text)
     .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\u2010-\u2015\u2212]/g, "-")
+    .replace(/[\u2018\u2019\u201A\u2032]/g, "'")
+    .replace(/[\u201C\u201D\u201E\u2033]/g, '"')
+    .replace(/\u2026/g, "...")
     .replace(/[^\x20-\x7E]/g, "?");
 }
 
@@ -288,15 +294,16 @@ export function buildXlsx(result, displayRows, options = {}) {
     `range_${result.displayUnits.distanceUnit}`,
     `drop_${result.displayUnits.dropUnit}`,
     `come_up_${result.angularUnit}`,
-    ...(wind ? [`wind_hold_${result.angularUnit}`] : []),
+    "elev_clicks",
+    ...(wind ? [`wind_hold_${result.angularUnit}`, "wind_clicks"] : []),
     `velocity_${result.displayUnits.velocityUnit}`,
     `energy_${result.displayUnits.energyUnit}`,
     "time_of_flight_s",
     "zero_row",
   ]];
   for (const row of displayRows) {
-    const cols = [row.range, row.drop, row.elevation];
-    if (wind) cols.push(row.windHold);
+    const cols = [row.range, row.drop, row.elevation, row.elevationClicks || ""];
+    if (wind) cols.push(row.windHold, row.windClicks || "");
     cols.push(row.velocity, row.energy, row.timeS, row.isZeroRow ? "zero" : "");
     table.push(cols);
   }

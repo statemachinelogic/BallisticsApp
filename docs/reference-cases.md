@@ -1,6 +1,6 @@
 # Reference cases
 
-These cases check that engine version 1.0.1 matches named independent references. The 1.0.1 table and launch-angle reporting changes do not alter the reference-case drop, velocity, or time-of-flight values. The tolerances measure agreement with those references. They are not a promise about a real rifle.
+These cases check that engine version 1.1.0 matches named independent references. Level-fire drop, velocity, and time of flight remain within the recorded tolerances. Inclined fire now uses a level zero and altitude-varying atmosphere, so the old inclined py-ballisticcalc rows are no longer the acceptance target. The tolerances measure agreement with those references. They are not a promise about a real rifle.
 
 ## Sources
 
@@ -18,7 +18,7 @@ Common load used with py-ballisticcalc unless a case says otherwise:
 
 py-ballisticcalc wind direction 270° is wind from the right, matching this engine’s 90°. py-ballisticcalc wind direction 180° is a headwind, matching this engine’s 0°.
 
-py-ballisticcalc varies density with altitude during flight. This engine uses constant firing-point atmosphere, as specified for version 1. The inclined-fire case therefore has wider velocity tolerance.
+py-ballisticcalc varies density with altitude during flight. Engine 1.1.0 also varies density and speed of sound with height, using ICAO lapse from the firing-point atmosphere. Inclined fire uses a level zero, then rotates the bore by the shooting angle.
 
 ## Recorded tolerances
 
@@ -31,7 +31,7 @@ Set after the cases were run.
 | G7 level | 0.05 in | 0.5 ft/s | 0.002 s | Ranges 100–500 yd |
 | Crosswind from the right, 10 mph | 0.05 in | 0.5 ft/s | 0.002 s | Windage magnitude 0.05 in |
 | Headwind 10 mph | 0.05 in | 0.5 ft/s | 0.002 s | |
-| Inclined 30°, line-of-sight range | 0.25 in | 12 ft/s | 0.005 s | Wider because the reference solver changes density with altitude |
+| Inclined 30°, line-of-sight range | 47–51 in at 500 yd for the .308 168 gr case | — | — | Level zero plus ICAO lapse; compared with the Round 2 solver band rather than the old inclined-LOS fixture |
 | Nonstandard atmosphere, 30 °C, 900 hPa, 40% RH | 0.10 in | 2.0 ft/s | 0.002 s | Formula differences between the two solvers |
 | Sea-level conversion | — | — | — | Station pressure matches the named ICAO conversion within 1 Pa |
 | Unit change | 1e-9 m on drop | 1e-9 m/s | 1e-12 s | Same physical inputs in different display units |

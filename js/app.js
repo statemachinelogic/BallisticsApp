@@ -22,8 +22,10 @@ import {
 } from "./format.js";
 import { canCalculate, parseNumber, validateForm } from "./validate.js";
 import { escapeHtml } from "./escape.js";
-import { presetOverwrites, resolvedHumidityPercent } from "./form-units.js";
+import { isCalculationInput, presetOverwrites, resolvedHumidityPercent } from "./form-units.js";
 import { convertProfileToUnits, profileUnitsFromForm } from "./profiles.js";
+import { clockFromDegrees, degreesFromClock, presetById } from "./presets.js";
+import { trajectoryChartSvg } from "./chart.js";
 import {
   clearLocalData,
   loadInputs,
@@ -98,6 +100,8 @@ function readForm() {
     distanceBasis: field("distanceBasis"),
     windSpeed: field("windSpeed"),
     windDirection: field("windDirection"),
+    clickValue: field("clickValue"),
+    loadPreset: field("loadPreset"),
     atmosphereMode: atmosphereMode === "confirmed-fetch" && !state.weatherConfirmed ? "fetched-unconfirmed" : atmosphereMode,
     temperature: field("temperature"),
     pressure: field("pressure"),
@@ -186,7 +190,7 @@ function convertChangedUnits(prev, next, skip = new Set()) {
 }
 
 function applyPreset(preset) {
-  if (preset === "us") {
+  if (preset === "us" || preset === "mixed") {
     $("distanceUnit").value = "yd";
     $("velocityUnit").value = "fps";
     $("weightUnit").value = "gr";
@@ -197,8 +201,6 @@ function applyPreset(preset) {
     $("windUnit").value = "mph";
     $("energyUnit").value = "ftlbf";
     $("altitudeUnit").value = "ft";
-    $("temperature").value = "59";
-    $("pressure").value = "29.92";
   } else if (preset === "metric") {
     $("distanceUnit").value = "m";
     $("velocityUnit").value = "mps";
@@ -210,21 +212,43 @@ function applyPreset(preset) {
     $("windUnit").value = "mps";
     $("energyUnit").value = "J";
     $("altitudeUnit").value = "m";
-    $("temperature").value = "15";
-    $("pressure").value = "1013.25";
-    $("sightHeight").value = "3.81";
-  } else if (preset === "mixed") {
-    $("distanceUnit").value = "yd";
-    $("velocityUnit").value = "fps";
-    $("weightUnit").value = "gr";
-    $("caliberUnit").value = "in";
-    $("sightUnit").value = "in";
-    $("tempUnit").value = "F";
-    $("pressureUnit").value = "inHg";
-    $("windUnit").value = "mph";
-    $("energyUnit").value = "ftlbf";
-    $("altitudeUnit").value = "ft";
   }
+}
+
+function syncUnitToggles() {
+  const units = currentUnits();
+  const metric = units.distanceUnit === "m" && units.sightUnit === "cm" && units.tempUnit === "C";
+  const us = units.distanceUnit === "yd" && units.sightUnit === "in" && units.tempUnit === "F";
+  $("presetUs").classList.toggle("is-active", us);
+  $("presetMetric").classList.toggle("is-active", metric);
+  $("angularMoa").classList.toggle("is-active", field("angularUnit") !== "MIL");
+  $("angularMil").classList.toggle("is-active", field("angularUnit") === "MIL");
+  $("unitPreset").value = metric ? "metric" : us ? "us" : "custom";
+}
+
+function clickStep(form) {
+  const chosen = Number(form.clickValue);
+  if (Number.isFinite(chosen) && chosen > 0) return chosen;
+  return form.angularUnit === "MIL" ? 0.1 : 0.25;
+}
+
+function formatClicks(angle, step) {
+  if (!Number.isFinite(angle) || !Number.isFinite(step) || step === 0) return "";
+  return String(Math.round(angle / step));
+}
+
+function applyLoadPreset(id) {
+  const preset = presetById(id);
+  if (!preset) return;
+  const units = currentUnits();
+  $("ammunitionName").value = preset.ammunitionName;
+  $("caliber").value = String(Number(fromMeters(toMeters(preset.caliberIn, "in"), units.caliberUnit).toPrecision(8)));
+  $("weight").value = String(Number((units.weightUnit === "g" ? preset.weightGr * 0.06479891 : preset.weightGr).toPrecision(8)));
+  $("dragModel").value = preset.dragModel;
+  $("bc").value = String(preset.bc);
+  $("mv").value = String(Number((units.velocityUnit === "mps" ? preset.mvFps * 0.3048 : preset.mvFps).toPrecision(8)));
+  $("zeroRange").value = String(Number(fromMeters(toMeters(preset.zeroYd, "yd"), units.distanceUnit).toPrecision(8)));
+  $("sightHeight").value = String(Number(fromMeters(toMeters(preset.sightIn, "in"), units.sightUnit).toPrecision(8)));
 }
 
 function showValidation() {
@@ -238,6 +262,8 @@ function showValidation() {
   $("formErrors").textContent = errors.map((e) => e.message).join(" ");
   $("calculate").disabled = !canCalculate(form);
   $("icaoNote").hidden = field("atmosphereMode") !== "icao";
+  syncUnitToggles();
+  if (field("windDirection") !== "") $("windClock").value = clockFromDegrees(Number(field("windDirection")));
   if (!canCalculate(form) && state.lastResult) {
     clearResults();
   }
@@ -309,68 +335,110 @@ function toEngineInput(form) {
 }
 
 function displayRowsFrom(result, form) {
+  const step = clickStep(form);
   return result.rows.map((row) => ({
-    range: formatRange(row.rangeM, form.distanceUnit),
+    range: formatRange(row.rangeM, form.distanceUnit, { step: Number(form.step), zeroRange: Number(form.zeroRange) }),
+    rangeValue: fromMeters(row.rangeM, form.distanceUnit),
     drop: formatDrop(row.dropM, form.sightUnit),
+    dropValue: form.sightUnit === "cm" ? row.dropM / 0.01 : row.dropM / 0.0254,
     elevation: formatAngle(row.elevation),
+    elevationClicks: formatClicks(row.elevation, step),
     windHold: row.windHold == null ? "" : `${formatAngle(Math.abs(row.windHold))}${Math.abs(row.lateralM) < 1e-6 ? "" : row.lateralM < 0 ? " R" : " L"}`,
+    windClicks: row.windHold == null ? "" : formatClicks(Math.abs(row.windHold), step),
     lateralM: row.lateralM,
+    windValue: form.sightUnit === "cm" ? row.lateralM / 0.01 : row.lateralM / 0.0254,
     velocity: formatVelocity(row.velocityMps, form.velocityUnit),
     energy: formatEnergy(row.energyJ, form.energyUnit),
     timeS: formatTof(row.timeS),
+    mach: row.mach,
     isZeroRow: row.isZeroRow,
   }));
 }
 
+function rowClass(row) {
+  if (row.isZeroRow) return "zero";
+  if (row.mach != null && row.mach < 1) return "subsonic";
+  if (row.mach != null && row.mach < 1.2) return "transonic";
+  return "";
+}
+
 function renderResult(result, form) {
   const wind = Number(form.windSpeed) > 0;
+  const click = clickStep(form);
+  const clickLabel = form.angularUnit === "MIL" ? `${click} MIL` : `${click} MOA`;
   const rowsHtml = result.rows.map((row, i) => {
     const d = state.displayRows[i];
-    return `<tr class="${row.isZeroRow ? "zero" : ""}">
+    return `<tr class="${rowClass(row)}">
       <td>${d.range}${row.isZeroRow ? ' <span class="zero-label">zero</span>' : ""}</td>
       <td>${d.drop}</td>
       <td>${d.elevation}</td>
-      ${wind ? `<td>${d.windHold}</td>` : ""}
+      <td>${d.elevationClicks}</td>
+      ${wind ? `<td>${d.windHold}</td><td>${d.windClicks}</td>` : ""}
       <td>${d.velocity}</td>
       <td>${d.energy}</td>
       <td>${d.timeS}</td>
     </tr>`;
   }).join("");
 
+  const last = state.displayRows.at(-1) || {};
+  const maxDrop = state.displayRows.reduce((best, row) => (row.dropValue > best.dropValue ? row : best), state.displayRows[0] || { drop: "—", dropValue: 0 });
+  const maxWind = state.displayRows.reduce((best, row) => (Math.abs(row.windValue) > Math.abs(best.windValue) ? row : best), state.displayRows[0] || { windHold: "—", windValue: 0 });
   const weather = result.weather || {};
+  const chart = trajectoryChartSvg(
+    state.displayRows.map((row) => ({ range: row.rangeValue, drop: row.dropValue, wind: row.windValue })),
+    { dropUnit: form.sightUnit, rangeUnit: form.distanceUnit },
+  );
+
   $("resultCard").innerHTML = `
     <p class="disclaimer">${result.estimateStatement} ${result.omissionStatement}</p>
-    <h3>Zero confirmation</h3>
-    <p>${result.zero.confirmed
-      ? `At the zero range, calculated drop relative to the line of sight is ${formatDrop(result.zero.dropM, form.sightUnit)} ${escapeHtml(form.sightUnit)}, within the numerical tolerance, for sight height ${escapeHtml(form.sightHeight)} ${escapeHtml(form.sightUnit)}, zero range ${escapeHtml(form.zeroRange)} ${escapeHtml(form.distanceUnit)}, and the atmosphere shown.`
-      : "Zero confirmation failed."}</p>
-    <p>Zero correction: ${formatAngle(result.zero.zeroCorrection)} ${form.angularUnit === "MIL" ? "milliradian" : "MOA"} above the line of sight of this shot. The zero is solved on the current line of sight, including the shooting angle. A shooter who is already zeroed on that line of sight dials or holds the come-up from this zero.</p>
-    <p>Atmosphere is held at the firing-point density and speed of sound for the whole flight.</p>
-    <h3>Atmosphere</h3>
-    <p>${result.atmosphereLabel}. Density ${result.atmosphere.densityKgM3.toFixed(4)} kg/m³. Speed of sound ${result.atmosphere.speedOfSoundMps.toFixed(2)} m/s. Density altitude ${formatDensityAltitude(result.atmosphere.densityAltitudeM, form.distanceUnit)}.</p>
-    <p>Station pressure used: ${(result.atmosphere.stationPressurePa / 100).toFixed(2)} hPa.
-      ${result.atmosphere.seaLevelPressurePa != null ? ` Sea-level pressure: ${(result.atmosphere.seaLevelPressurePa / 100).toFixed(2)} hPa.` : ""}
-      ${result.atmosphere.conversionApplied ? " Sea-level pressure was converted to station pressure with altitude." : " Altitude was not applied a second time."}</p>
+    <div class="kpi-strip">
+      <div class="kpi"><span class="k">Zero</span><span class="v">${formatAngle(result.zero.zeroCorrection)} ${form.angularUnit === "MIL" ? "MIL" : "MOA"}</span></div>
+      <div class="kpi"><span class="k">Air density / DA</span><span class="v">${result.atmosphere.densityKgM3.toFixed(3)} kg/m³<br>${formatDensityAltitude(result.atmosphere.densityAltitudeM, form.distanceUnit)}</span></div>
+      <div class="kpi"><span class="k">Max drop</span><span class="v">${maxDrop.drop} ${escapeHtml(form.sightUnit)}</span></div>
+      <div class="kpi"><span class="k">Max wind</span><span class="v">${wind ? `${maxWind.windHold || "0"}` : "none"}</span></div>
+    </div>
+    <div class="chart-wrap">${chart}</div>
     <h3>Range table</h3>
-    <p>Drop is relative to the line of sight. Positive drop is below the line of sight. Angular unit: ${form.angularUnit === "MIL" ? "milliradian" : "true MOA"}. Distance unit: ${escapeHtml(form.distanceUnit)}. Shooting angle ${escapeHtml(form.shootingAngle || 0)}°. Ranges are ${form.distanceBasis === "horizontal" ? "horizontal" : "line-of-sight"}.</p>
-    <p>${ROUNDING_STATEMENT}</p>
-    <p>${result.energyStatement} ${result.headwindStatement}</p>
-    <table>
-      <thead>
-        <tr>
-          <th>Range (${form.distanceUnit})</th>
-          <th>Drop below LOS (+) (${escapeHtml(form.sightUnit)})</th>
-          <th>Come-up (${escapeHtml(form.angularUnit)})</th>
-          ${wind ? `<th>Wind hold (${escapeHtml(form.angularUnit)}, R/L)</th>` : ""}
-          <th>Velocity (${form.velocityUnit})</th>
-          <th>Calculated energy (${form.energyUnit})</th>
-          <th>Time of flight (s)</th>
-        </tr>
-      </thead>
-      <tbody>${rowsHtml}</tbody>
-    </table>
-    <h3>Inputs and model</h3>
-    <div class="meta">Engine ${result.engineVersion}
+    <p class="help">Drop is relative to the line of sight. Positive drop is below the line of sight. Come-up clicks use ${escapeHtml(clickLabel)}. Ranges are ${form.distanceBasis === "horizontal" ? "horizontal" : "line-of-sight"}.</p>
+    <div class="legend">
+      <span class="lg-zero">Zero row</span>
+      <span class="lg-transonic">Transonic, Mach &lt; 1.2</span>
+      <span class="lg-subsonic">Subsonic, Mach &lt; 1.0</span>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Range (${form.distanceUnit})</th>
+            <th>Drop below LOS (+) (${escapeHtml(form.sightUnit)})</th>
+            <th>Come-up (${escapeHtml(form.angularUnit)})</th>
+            <th>Elev clicks</th>
+            ${wind ? `<th>Wind hold (${escapeHtml(form.angularUnit)}, R/L)</th><th>Wind clicks</th>` : ""}
+            <th>Velocity (${form.velocityUnit})</th>
+            <th>Calculated energy (${form.energyUnit})</th>
+            <th>Time of flight (s)</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+    <details class="notes">
+      <summary>Model notes and provenance</summary>
+      <h3>Zero confirmation</h3>
+      <p>${result.zero.confirmed
+        ? `Level zero is confirmed: calculated drop relative to the level line of sight is ${formatDrop(result.zero.dropM, form.sightUnit)} ${escapeHtml(form.sightUnit)}, within the numerical tolerance, for sight height ${escapeHtml(form.sightHeight)} ${escapeHtml(form.sightUnit)}, zero range ${escapeHtml(form.zeroRange)} ${escapeHtml(form.distanceUnit)}, and the atmosphere shown.`
+        : "Zero confirmation failed."}</p>
+      <p>Zero correction: ${formatAngle(result.zero.zeroCorrection)} ${form.angularUnit === "MIL" ? "milliradian" : "MOA"} above a level line of sight. The zero is solved on level ground, then the bore is rotated by the shooting angle of this shot. A shooter who is already zeroed on level ground dials or holds the come-up from this zero.</p>
+      <p>Air density and speed of sound follow ICAO lapse with height along the trajectory, starting from the firing-point atmosphere.</p>
+      <h3>Atmosphere</h3>
+      <p>${result.atmosphereLabel}. Density ${result.atmosphere.densityKgM3.toFixed(4)} kg/m³. Speed of sound ${result.atmosphere.speedOfSoundMps.toFixed(2)} m/s. Density altitude ${formatDensityAltitude(result.atmosphere.densityAltitudeM, form.distanceUnit)}.</p>
+      <p>Station pressure used: ${(result.atmosphere.stationPressurePa / 100).toFixed(2)} hPa.
+        ${result.atmosphere.seaLevelPressurePa != null ? ` Sea-level pressure: ${(result.atmosphere.seaLevelPressurePa / 100).toFixed(2)} hPa.` : ""}
+        ${result.atmosphere.conversionApplied ? " Sea-level pressure was converted to station pressure with altitude." : " Altitude was not applied a second time."}</p>
+      <p>Angular unit: ${form.angularUnit === "MIL" ? "milliradian" : "true MOA"}. Distance unit: ${escapeHtml(form.distanceUnit)}. Shooting angle ${escapeHtml(form.shootingAngle || 0)}°.</p>
+      <p>${ROUNDING_STATEMENT}</p>
+      <p>${result.energyStatement} ${result.headwindStatement}</p>
+      <div class="meta">Engine ${result.engineVersion}
 Model ${result.modelName}
 Drag ${result.dragModel} / ${result.dragTableId} ${result.dragTableVersion}
 ${result.bcReferenceNote}
@@ -384,9 +452,11 @@ Caliber ${escapeHtml(form.caliber)} ${escapeHtml(form.caliberUnit)}; weight ${es
 Wind ${escapeHtml(form.windSpeed || 0)} ${escapeHtml(form.windUnit)} from ${escapeHtml(form.windDirection || "n/a")}° relative to the shot
 Defaults: ${escapeHtml((result.provenance.defaultsUsed || []).join(", ") || "none")}
 Weather source: ${escapeHtml(weather.source || result.atmosphereMode)}${weather.source === "fetched" && weather.provider ? `; ${escapeHtml(weather.provider)}` : ""}${weather.source === "fetched" && weather.placeName ? `; ${escapeHtml(weather.placeName)}` : ""}
+Last row ${escapeHtml(last.range || "")} ${escapeHtml(form.distanceUnit)}
 ${result.omissionStatement}
 ${result.estimateStatement}</div>
-    <p class="help">Chronograph error, BC uncertainty, atmosphere error, and wind error move the result. Version 1 omits spin drift, Coriolis, and aerodynamic jump.</p>
+      <p class="help">Chronograph error, BC uncertainty, atmosphere error, and wind error move the result. This calculator omits spin drift, Coriolis, and aerodynamic jump.</p>
+    </details>
   `;
   $("results-panel").hidden = false;
   $("export-panel").hidden = false;
@@ -599,9 +669,33 @@ async function onFetchWeather() {
   }
 }
 
+function switchPreset(preset) {
+  const prev = currentUnits();
+  applyPreset(preset);
+  convertChangedUnits(prev, currentUnits(), presetOverwrites(preset));
+  state.lastUnits = currentUnits();
+  $("unitPreset").value = preset;
+  clearResults();
+  showValidation();
+  persist();
+}
+
+function switchAngular(unit) {
+  $("angularUnit").value = unit;
+  if (unit === "MIL" && Number(field("clickValue")) >= 0.125) $("clickValue").value = "0.1";
+  if (unit === "MOA" && Number(field("clickValue")) <= 0.1) $("clickValue").value = "0.25";
+  clearResults();
+  showValidation();
+  persist();
+}
+
 function bind() {
-  document.querySelectorAll("input, select").forEach((el) => {
+  document.querySelectorAll("#inputs-panel input, #inputs-panel select").forEach((el) => {
     el.addEventListener("input", () => {
+      if (!isCalculationInput(el.id)) {
+        persist();
+        return;
+      }
       if (el.id === "atmosphereMode" && el.value !== "confirmed-fetch") state.weatherConfirmed = true;
       if (["temperature", "pressure", "humidity", "altitude", "pressureType"].includes(el.id) && field("atmosphereMode") === "confirmed-fetch") {
         state.weatherConfirmed = true;
@@ -616,11 +710,22 @@ function bind() {
     });
   });
   $("unitPreset").addEventListener("change", () => {
-    const prev = currentUnits();
-    const preset = field("unitPreset");
-    applyPreset(preset);
-    convertChangedUnits(prev, currentUnits(), presetOverwrites(preset));
-    state.lastUnits = currentUnits();
+    switchPreset(field("unitPreset") === "metric" ? "metric" : field("unitPreset") === "us" ? "us" : "mixed");
+  });
+  $("presetUs").addEventListener("click", () => switchPreset("us"));
+  $("presetMetric").addEventListener("click", () => switchPreset("metric"));
+  $("angularMoa").addEventListener("click", () => switchAngular("MOA"));
+  $("angularMil").addEventListener("click", () => switchAngular("MIL"));
+  $("windClock").addEventListener("change", () => {
+    const deg = degreesFromClock(field("windClock"));
+    if (deg == null) return;
+    $("windDirection").value = String(deg);
+    clearResults();
+    showValidation();
+    persist();
+  });
+  $("loadPreset").addEventListener("change", () => {
+    applyLoadPreset(field("loadPreset"));
     clearResults();
     showValidation();
     persist();
@@ -762,6 +867,7 @@ function init() {
   refreshWeatherStatus();
   bind();
   state.lastUnits = currentUnits();
+  if (!field("clickValue")) $("clickValue").value = field("angularUnit") === "MIL" ? "0.1" : "0.25";
   showValidation();
 }
 
