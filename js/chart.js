@@ -10,8 +10,15 @@ function polyline(points) {
   return points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
 }
 
+const CHART_ZERO_TOL = 0.05;
+
+function chartDrop(drop) {
+  return Math.abs(drop) < CHART_ZERO_TOL ? 0 : drop;
+}
+
 function formatTick(tick) {
-  return Number(tick).toFixed(Math.abs(tick) >= 10 ? 0 : 1);
+  const value = Math.abs(tick) < CHART_ZERO_TOL ? 0 : tick;
+  return Number(value).toFixed(Math.abs(value) >= 10 ? 0 : 1);
 }
 
 function panel({ x, yOf, left, right, top, bottom, ticks, color, points, title, rangeUnit, maxRange, zeroY }) {
@@ -46,7 +53,7 @@ export function trajectoryChartSvg(rows, options = {}) {
   const dropUnit = options.dropUnit || "in";
   const rangeUnit = options.rangeUnit || "yd";
   const maxRange = Math.max(...rows.map((row) => row.range), 1);
-  const drops = rows.map((row) => row.drop);
+  const drops = rows.map((row) => chartDrop(row.drop));
   const drifts = rows.map((row) => row.wind || 0);
   const dropMinRaw = Math.min(0, ...drops);
   const dropMaxRaw = Math.max(0, ...drops);
@@ -77,7 +84,7 @@ export function trajectoryChartSvg(rows, options = {}) {
     }
     return dropTop + riseFrac * panelH + (drop / (dropMax || 1)) * (1 - riseFrac) * panelH;
   };
-  const dropPts = rows.map((row) => ({ x: x(row.range), y: yDrop(row.drop) }));
+  const dropPts = rows.map((row) => ({ x: x(row.range), y: yDrop(chartDrop(row.drop)) }));
   const dropTicks = dropMin < 0 ? [dropMin, 0, dropMax / 2, dropMax] : [0, dropMax / 2, dropMax];
 
   let windMarkup = "";

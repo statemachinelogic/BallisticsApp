@@ -446,7 +446,7 @@ function renderResult(result, form) {
       <div class="kpi"><span class="k">Max wind</span><span class="v">${wind ? `${maxWind.windHold || "0"}` : "none"}</span></div>
     </div>
     <div class="chart-wrap">${chart}</div>
-    <p class="help">Chart drop is signed: negative is above the line of sight, positive is below. Bullet drift is physical displacement: + Right / − Left. A 3 o’clock wind drifts the bullet left, and the table hold is to the right.</p>
+    <p class="help">Chart drop is signed: negative is above the line of sight, positive is below.${wind ? " Bullet drift is physical displacement: + Right / − Left. A 3 o’clock wind drifts the bullet left, and the table hold is to the right." : " No wind is entered, so the chart shows drop only."}</p>
     <h3>Range table</h3>
     <p class="help">Drop is relative to the line of sight. Positive drop is below the line of sight. Come-up clicks use ${escapeHtml(clickLabel)}. Ranges are ${form.distanceBasis === "horizontal" ? "horizontal" : "line-of-sight"}.${Math.abs(Number(form.shootingAngle || 0)) > 0.05 ? " On an inclined shot the level-zero range is marked “level zero”; drop at that range is not necessarily zero." : ""}</p>
     <div class="legend">

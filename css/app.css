@@ -124,22 +124,42 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   -webkit-overflow-scrolling: touch;
   max-width: 100%;
   border: 1px solid var(--line);
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: 5.6rem;
 }
-table { width: 100%; border-collapse: collapse; margin: 0; min-width: 0; }
+th, td { scroll-snap-align: start; }
+th:first-child, td:first-child { scroll-snap-align: none; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 0; min-width: 0; }
 th, td { border: 1px solid var(--line); padding: 0.22rem 0.28rem; text-align: right; white-space: nowrap; font-size: 0.86rem; }
 th { background: #f0eee8; position: sticky; top: 0; z-index: 1; }
 th:first-child, td:first-child {
   position: sticky;
   left: 0;
-  z-index: 2;
+  z-index: 4;
   background: #fff;
+  background-clip: padding-box;
   text-align: left;
+  min-width: 5.6rem;
+  isolation: isolate;
 }
-th:first-child { z-index: 3; background: #f0eee8; }
-tbody tr:nth-child(even) td:first-child { background: var(--stripe); }
-tbody tr.zero td:first-child { background: var(--zero); }
-tbody tr.transonic td:first-child { background: var(--transonic); }
-tbody tr.subsonic td:first-child { background: var(--subsonic); }
+th:first-child, td:first-child {
+  box-shadow: 8px 0 0 #fff;
+}
+th:first-child { z-index: 5; background: #f0eee8; box-shadow: 8px 0 0 #f0eee8; }
+tbody tr:nth-child(even) td:first-child { background: var(--stripe); box-shadow: 8px 0 0 var(--stripe); }
+tbody tr.zero td:first-child { background: var(--zero); box-shadow: 8px 0 0 var(--zero); }
+tbody tr.transonic td:first-child { background: var(--transonic); box-shadow: 8px 0 0 var(--transonic); }
+tbody tr.subsonic td:first-child { background: var(--subsonic); box-shadow: 8px 0 0 var(--subsonic); }
+th:first-child::after, td:first-child::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -8px;
+  width: 8px;
+  height: 100%;
+  background: inherit;
+  pointer-events: none;
+}
 tbody tr:nth-child(even) td { background: var(--stripe); }
 tbody tr.zero td,
 tbody tr.zero:nth-child(even) td { background: var(--zero); font-weight: 600; }

@@ -29,6 +29,20 @@ test("drop chart plots signed rise above the line of sight", () => {
   assert.notEqual(pts[0].y, pts[1].y);
 });
 
+test("near-zero negative residual stays on the LOS line", () => {
+  const svg = trajectoryChartSvg([
+    { range: 100, drop: -0.000013, wind: 0 },
+    { range: 200, drop: 4.4, wind: 0 },
+    { range: 500, drop: 63.3, wind: 0 },
+  ], { dropUnit: "in", rangeUnit: "yd" });
+  assert.equal(svg.includes("-0.0"), false);
+  assert.equal(svg.includes("-0"), false);
+  const pts = polylinePoints(svg, "#1f4e79");
+  const zeroY = pts[0].y;
+  assert.ok(Math.abs(pts[0].y - zeroY) < 0.2, "zero-row residual should sit on the LOS line");
+  assert.ok(pts[1].y > zeroY, "later drop should plot below the LOS line");
+});
+
 test("windage chart plots physical drift with + Right / − Left", () => {
   const rightWind = trajectoryChartSvg([
     { range: 100, drop: 0, wind: -4 },
