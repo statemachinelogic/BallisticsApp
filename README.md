@@ -12,7 +12,9 @@ Then open [http://127.0.0.1:8080](http://127.0.0.1:8080). The server binds to th
 
 Calculation works with no network after the files are present. After the first visit, the service worker can keep the static app available offline. Weather fetch needs the network at the moment of the fetch. Manual weather and ICAO standard work offline.
 
-Rifle inputs, profiles, weather, and coordinates stay in memory for the current tab only. Download a session JSON file if you want to keep a setup for a later visit.
+Open Help from the top of the calculator for explanations of every input, the outputs, import and export, and privacy. Help is an in-document view, so a calculated result stays in the current tab.
+
+Rifle inputs, profiles, weather, and coordinates stay in memory for the current tab only. Download a session JSON file if you want to keep a setup for a later visit. The public source repository is not published yet.
 
 ## Tests
 

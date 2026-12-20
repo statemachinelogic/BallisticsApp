@@ -25,7 +25,75 @@ body {
 input, select, button, textarea, summary, a {
   scroll-margin-bottom: 96px;
 }
-.banner, main { max-width: 1280px; margin: 0 auto; padding: 1rem; }
+main { max-width: 1280px; margin: 0 auto; padding: 1rem; }
+.banner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 18px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.banner-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+.banner-brand { min-width: 0; }
+.banner-links { justify-self: center; }
+.banner h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.02em; }
+.banner .tag { margin: 2px 0 0; color: var(--muted); font-size: 0.8rem; }
+.banner .disclaimer {
+  margin: 0;
+  font-size: 0.85rem;
+  max-width: none;
+  width: 100%;
+}
+.banner-links {
+  display: flex;
+  gap: 8px;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
+.banner-link {
+  display: inline-block;
+  background: var(--accent);
+  color: #fff;
+  text-decoration: none;
+  font: inherit;
+  font-weight: 600;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 14px;
+  margin: 0;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.banner-link:hover:not([aria-disabled="true"]) { background: #163a5c; }
+.banner-link:focus { outline: none; }
+.banner-link:focus-visible {
+  outline: 2px solid #0b3a5c;
+  outline-offset: 3px;
+}
+.banner-link.on {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ink);
+}
+.banner-link.on:focus-visible {
+  outline: 2px solid #0b3a5c;
+  outline-offset: 5px;
+}
+.banner-link[aria-disabled="true"] {
+  background: #d5dee6;
+  color: #3d4c59;
+  cursor: default;
+}
+.banner-link[aria-disabled="true"]:hover { background: #d5dee6; }
+.banner-soon {
+  font-weight: 500;
+  font-size: 0.85em;
+}
 .unit-suffix {
   display: inline-block;
   min-width: 2.2rem;
@@ -261,6 +329,75 @@ tbody tr.subsonic:nth-child(even) td { background: var(--subsonic); }
 details.notes { margin-top: 1rem; }
 details.notes summary { cursor: pointer; font-weight: 600; }
 
+.help-view .kicker {
+  margin: 0 0 0.25rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.help-view h2 { margin-top: 0; }
+.help-view .lead { font-size: 1.05rem; }
+.help-view h3 { margin: 1.25rem 0 0.5rem; }
+.help-view dl { margin: 0; }
+.help-view dt { font-weight: 700; margin-top: 0.75rem; }
+.help-view dd { margin: 0.2rem 0 0; color: var(--ink); }
+.help-privacy {
+  border: 1px solid var(--line);
+  background: #f4f7fb;
+  padding: 0.85rem 1rem;
+  margin: 1rem 0;
+}
+.help-privacy h3 { margin-top: 0; }
+.back-link {
+  display: inline-block;
+  margin: 0.4rem 0 0.8rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+.help-toc {
+  border: 1px solid var(--line);
+  background: #faf9f6;
+  padding: 0.75rem 1rem;
+  margin: 0.5rem 0 1rem;
+}
+.help-toc-title {
+  margin: 0 0 0.4rem;
+  font-weight: 700;
+}
+.help-toc ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.help-toc a { color: var(--accent); }
+#help-panel h2:focus,
+#inputs-panel h2:focus { outline: none; }
+#help-panel h2:focus-visible,
+#inputs-panel h2:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.help-view section { scroll-margin-top: 0.75rem; }
+
+@media (max-width: 980px) {
+  .banner {
+    padding: 12px 14px;
+    text-align: center;
+  }
+  .banner-row {
+    display: flex;
+    flex-direction: column;
+    grid-template-columns: none;
+  }
+  .banner-brand { text-align: center; }
+  .banner-links { flex-wrap: wrap; justify-content: center; }
+}
+
 @media (max-width: 900px) {
   .load-row,
   .shot-row,
@@ -274,7 +411,7 @@ details.notes summary { cursor: pointer; font-weight: 600; }
 }
 
 @media (max-width: 640px) {
-  .banner, main { padding: 0.75rem; }
+  main { padding: 0.75rem; }
   .panel { padding: 0.75rem; }
   #inputs-panel { padding-bottom: 8.75rem; }
   .action-bar { margin: 1rem -0.75rem -0.75rem; }
@@ -284,11 +421,15 @@ details.notes summary { cursor: pointer; font-weight: 600; }
 
 @media print {
   body { background: #fff; overflow: visible; }
-  .banner, #inputs-panel, #export-panel, .privacy, button, .shortcuts, .action-bar { display: none !important; }
+  .banner, #help-panel, #inputs-panel, #export-panel, .privacy, button, .shortcuts, .action-bar { display: none !important; }
   .panel { border: 0; padding: 0; }
   #results-panel { display: block !important; }
+  body.help-open #calculator-view,
+  body.help-open #results-panel { display: none !important; }
+  body.help-open #help-panel { display: block !important; }
   .table-scroll { overflow: visible; border: 0; }
   body.print-pocket .banner,
+  body.print-pocket #help-panel,
   body.print-pocket #inputs-panel,
   body.print-pocket #results-panel,
   body.print-pocket #export-panel > :not(#pocketPreview),

@@ -32,6 +32,7 @@ import { formatTruingProvenance, truingRecordFromSolution, truingSolverSummary }
 import { alignComparisonRows, chartSeriesFromDisplay, snapshotLoad } from "./compare.js";
 import { buildPocketDopeSvg } from "./pocket.js";
 import { registerServiceWorker } from "./pwa.js";
+import { applyHelpView, isHelpHash } from "./help-view.js";
 import {
   clearSessionMemory,
   loadPlaces,
@@ -1569,6 +1570,30 @@ async function onImportSessionFile(event) {
   $("sessionStatus").textContent = "Session JSON imported into memory for this visit.";
 }
 
+let lastHelpView = null;
+
+function syncHelpView() {
+  const hash = globalThis.location && globalThis.location.hash;
+  const showHelp = isHelpHash(hash);
+  const view = showHelp ? "help" : "calculator";
+  applyHelpView(document, showHelp, {
+    hash,
+    focus: lastHelpView !== null && lastHelpView !== view,
+    scrollTo: (x, y) => window.scrollTo(x, y),
+  });
+  lastHelpView = view;
+}
+
+function bindHelpView() {
+  window.addEventListener("hashchange", syncHelpView);
+  const github = $("githubPlaceholder");
+  if (github) {
+    github.addEventListener("click", (event) => {
+      event.preventDefault();
+    });
+  }
+}
+
 function init() {
   purgeLegacyLocalStorage();
   defaultFormSnapshot = snapshotDefaultForm();
@@ -1577,6 +1602,8 @@ function init() {
   renderRecent();
   refreshWeatherStatus();
   bind();
+  bindHelpView();
+  syncHelpView();
   state.lastUnits = currentUnits();
   state.lastTwistUnit = field("twistUnit");
   if (!field("clickValue")) $("clickValue").value = field("angularUnit") === "MIL" ? "0.1" : "0.25";

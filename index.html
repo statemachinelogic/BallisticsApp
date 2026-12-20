@@ -15,13 +15,24 @@
 </head>
 <body>
   <header class="banner">
-    <h1>Trajectory calculator</h1>
+    <div class="banner-row">
+      <div class="banner-brand">
+        <h1>Trajectory calculator</h1>
+        <p class="tag">Estimate a bullet’s path at chosen distances.</p>
+      </div>
+      <nav class="banner-links" aria-label="App">
+        <a class="banner-link" id="helpLink" href="#help">Help</a>
+        <button type="button" class="banner-link" id="githubPlaceholder" aria-disabled="true" title="The public source is not published yet." aria-label="Source on GitHub. Coming soon. The public source is not published yet.">Source on GitHub <span class="banner-soon">(Coming soon)</span></button>
+        <a class="banner-link" id="smlLink" href="https://www.statemachinelogicllc.com" target="_blank" rel="noreferrer">State Machine Logic</a>
+      </nav>
+    </div>
     <p class="disclaimer" id="headerDisclaimer">This is a trajectory calculator, not a firing solution. Displayed numbers are calculated estimates. Spin drift and Coriolis are not included unless Advanced physics (ELR) is turned on.</p>
   </header>
 
   <main>
+    <div id="calculator-view">
     <section class="panel" id="inputs-panel">
-      <h2>Inputs</h2>
+      <h2 tabindex="-1">Inputs</h2>
       <p class="help">Defaults are starting points, not a recommendation for a cartridge. Replace them with your rifle and load.</p>
 
       <div class="unit-bar">
@@ -403,6 +414,275 @@
       <p>Rifle inputs, results, profiles, weather, and coordinates stay in memory for this session only. Closing or reloading the tab leaves none of that data in browser storage. Download a JSON file if you want to keep profiles and the current setup. There is no account and no analytics. A weather fetch, including Fill local weather, sends the selected or device location to Open-Meteo, which also sees normal network metadata such as IP address. Calculation inputs are not sent to Open-Meteo. Range-card exports omit location and coordinates unless you uncheck the privacy boxes.</p>
       <p class="help">Reset inputs restores the default form and keeps profiles saved in this session. Clear session wipes in-memory profiles, inputs, weather, places, and results.</p>
       <button type="button" id="clearSessionPrivacy">Clear session</button>
+    </section>
+    </div>
+
+    <section class="panel help-view" id="help-panel" hidden>
+      <p class="kicker">Help</p>
+      <h2 tabindex="-1">How to use the trajectory calculator</h2>
+      <p class="lead">This app estimates where a bullet is expected to be at chosen distances. It is a trajectory calculator, not a firing solution. Displayed numbers are calculated estimates. Replace the starting defaults with your rifle and load before you rely on a table.</p>
+      <p><a class="back-link" href="#calculator-view">Back to calculator</a></p>
+      <nav class="help-toc" aria-label="Help sections">
+        <p class="help-toc-title">On this page</p>
+        <ul>
+          <li><a href="#help-privacy">Privacy</a></li>
+          <li><a href="#help-quick-start">Quick start</a></li>
+          <li><a href="#help-units">Units</a></li>
+          <li><a href="#help-rifle">Rifle, sight, and zero</a></li>
+          <li><a href="#help-load">Bullet and load</a></li>
+          <li><a href="#help-shot">Shot and table</a></li>
+          <li><a href="#help-wind">Wind</a></li>
+          <li><a href="#help-atmosphere">Atmosphere</a></li>
+          <li><a href="#help-location">Location and weather</a></li>
+          <li><a href="#help-truing">Truing</a></li>
+          <li><a href="#help-elr">Advanced physics (ELR)</a></li>
+          <li><a href="#help-actions">Calculate, Reset inputs, and Clear session</a></li>
+          <li><a href="#help-outputs">Outputs</a></li>
+          <li><a href="#help-compare">Load comparison</a></li>
+          <li><a href="#help-profiles">Saved profiles and session JSON</a></li>
+          <li><a href="#help-export">Range-card and pocket exports</a></li>
+          <li><a href="#help-model">What the model includes and omits</a></li>
+        </ul>
+      </nav>
+
+      <section class="help-privacy" id="help-privacy">
+        <h3>Privacy</h3>
+        <p>Rifle inputs, results, profiles, weather, and coordinates stay in memory for this session only. Closing or reloading the tab leaves none of that data in browser storage. Startup removes leftover <code>ballistics.v1.*</code> localStorage keys from older versions. There is no account and no analytics.</p>
+        <p>Download a JSON file if you want to keep profiles and the current setup. Reset inputs restores the default form and keeps profiles saved in this session. Clear session wipes in-memory profiles, inputs, weather, places, and results.</p>
+        <p>A weather fetch, including Fill local weather, sends the selected or device location to Open-Meteo. Open-Meteo also sees normal network metadata such as IP address. Calculation inputs are not sent to Open-Meteo. Device location is used only when you ask. Weather requests use <code>referrerPolicy: no-referrer</code> and <code>credentials: omit</code>. Place search and weather fetch happen only after a click.</p>
+        <p>Range-card exports omit location and coordinates unless you uncheck the privacy boxes. Session JSON does not include weather coordinates. Import is allowlisted and size-capped. Unexpected keys, blocked keys, and extra truing fields are rejected.</p>
+        <p>The page uses a Content Security Policy, <code>no-referrer</code>, and related security headers. The local server sends those headers on error responses too. The service worker caches the static app shell, not weather responses and not user session data. Opening Help does not send the current session anywhere and does not require a network request.</p>
+      </section>
+
+      <section id="help-quick-start">
+        <h3>Quick start</h3>
+        <ol>
+          <li>Replace the starting defaults with the rifle and load. Defaults are not a cartridge recommendation.</li>
+          <li>Choose US or Metric, and MOA or MIL. Use Advanced units only when a mixed set is needed.</li>
+          <li>Enter zero, sight height, caliber, weight, drag model, BC, BC reference, and muzzle velocity. A quick-pick load can fill typical published values; confirm them for the lot in use.</li>
+          <li>Set maximum range, step, shooting angle, and range basis.</li>
+          <li>Enter wind relative to the line of fire when wind is not zero. Weather-vane direction is not a shooting wind.</li>
+          <li>Choose ICAO standard, manual weather, or fetched weather. Confirm or edit fetched weather before calculating.</li>
+          <li>Use truing or Advanced physics only when those extra observations or inputs exist.</li>
+          <li>Calculate. Read the KPI strip, chart, and range table. Open model notes when provenance matters.</li>
+          <li>Export a range card if a file is needed. Download session JSON if the setup should survive closing the tab.</li>
+        </ol>
+        <p>Calculate stays disabled until required inputs are valid. Changing a calculation input clears the current results.</p>
+      </section>
+
+      <section id="help-units">
+        <h3>Units</h3>
+        <dl>
+          <dt>US / Metric</dt>
+          <dd>Switches the common unit set. US uses yards, ft/s, grains, inches, °F, inHg, and mph. Metric uses metres, m/s, grams, millimetres, centimetres, °C, hPa, and m/s wind. Existing numbers convert; they are not replaced. This is used so the form matches the units on the rifle, chronograph, and weather source.</dd>
+          <dt>MOA / MIL</dt>
+          <dd>Chooses the angular unit for come-up, holds, and clicks. True MOA is 1/60 degree. MIL is a true milliradian. Use the unit that matches the turret and reticle.</dd>
+          <dt>Advanced units</dt>
+          <dd>Lets one quantity use a different unit from the preset: distance, velocity, bullet weight, caliber, sight/zero height/drop, temperature, pressure, wind speed, energy, and altitude. Use this when a chronograph, scope, or weather source is in mixed units.</dd>
+        </dl>
+      </section>
+
+      <section id="help-rifle">
+        <h3>Rifle, sight, and zero</h3>
+        <dl>
+          <dt>Rifle or barrel name</dt>
+          <dd>Optional label for the result and exports. It is not used in the trajectory math. Use it so a printed card names the rifle.</dd>
+          <dt>Zero range</dt>
+          <dd>Distance at which the rifle is zeroed. The engine solves a level zero at this range. Required. Must be greater than zero and not above maximum range. The zero solve needs this distance because the sight line and the bullet path meet at the zero.</dd>
+          <dt>Sight height</dt>
+          <dd>Height of the sight line above the bore. Required. The zero solve needs it because the bullet starts below the line of sight.</dd>
+          <dt>Zero height</dt>
+          <dd>Height of the intended impact relative to the point of aim at the zero range. Default 0 means zero on the point of aim. Use a non-zero value when the rifle is zeroed high or low.</dd>
+          <dt>Turret click value</dt>
+          <dd>Converts come-up and windage into whole clicks for the scope in use. MOA choices are 1/4, 1/8, and 1/2. MIL choices are 0.1 and 0.05. Changing clicks redraws the table and does not require a new trajectory solve.</dd>
+        </dl>
+      </section>
+
+      <section id="help-load">
+        <h3>Bullet and load</h3>
+        <dl>
+          <dt>Quick-pick load</dt>
+          <dd>Fills typical published values for a named load, including zero and sight height. Confirm BC, drag model, and muzzle velocity for the lot. Custom load leaves the fields as entered. Presets are starting points, not a lot-specific measurement.</dd>
+          <dt>Ammunition name</dt>
+          <dd>Optional label for results and exports. It is not used in the trajectory math.</dd>
+          <dt>Caliber / diameter</dt>
+          <dd>Bullet diameter. Required. Used with weight and BC to scale drag.</dd>
+          <dt>Bullet weight</dt>
+          <dd>Required. Used for drag, energy, and, when spin drift is on and length is blank, a length estimate.</dd>
+          <dt>Drag model</dt>
+          <dd>G1 or G7. Required with the BC. The calculator does not convert G1 to G7. Choose the model that matches the published BC.</dd>
+          <dt>Ballistic coefficient</dt>
+          <dd>Required. Must match the chosen drag model. A BC without G1 or G7 is meaningless. The engine uses BC to scale the standard drag table to this bullet.</dd>
+          <dt>BC reference</dt>
+          <dd>ICAO is the default and matches the engine. ASM / Metro is for a BC published on Standard Metro / ASM, including some legacy or manufacturer G1 BCs. The engine then converts that BC onto the ICAO basis.</dd>
+          <dt>Muzzle velocity</dt>
+          <dd>Required. Starting speed of the bullet. Chronograph the lot when possible. Velocity is the largest driver of drop, drift, and remaining energy.</dd>
+        </dl>
+      </section>
+
+      <section id="help-shot">
+        <h3>Shot and table</h3>
+        <dl>
+          <dt>Maximum range</dt>
+          <dd>Last distance in the table. Required. Engine limit is 2000 yards. Use the farthest distance you need on the card.</dd>
+          <dt>Step size</dt>
+          <dd>Distance between table rows. Required. Shortcuts fill 10, 25, 50, or 100 in the active distance unit. The zero range is always inserted as a row. A step that would exceed 250 rows is refused.</dd>
+          <dt>Shooting angle, degrees</dt>
+          <dd>Incline of the shot, from -60 to +60. Zero is solved on level ground; an inclined shot then rotates that zeroed bore by this angle. Use it for uphill or downhill shots.</dd>
+          <dt>Range basis</dt>
+          <dd>Line-of-sight range or horizontal range. This chooses how table distances are measured. Angular holds still use the line-of-sight slant range.</dd>
+        </dl>
+      </section>
+
+      <section id="help-wind">
+        <h3>Wind</h3>
+        <dl>
+          <dt>Wind speed</dt>
+          <dd>Speed of the shooting wind. Default 0. Headwind and tailwind are included. Use the wind that acts on the bullet along the shot, not a distant weather-vane reading unless you have converted it.</dd>
+          <dt>Wind clock</dt>
+          <dd>Optional helper that fills direction from a clock face. 12 o'clock is a headwind. 3 o'clock is wind from the right. 6 o'clock is a tailwind. 9 o'clock is wind from the left.</dd>
+          <dt>Direction relative to the line of fire, degrees</dt>
+          <dd>Required when wind speed is not zero. 0° is a headwind, 90° from the right, 180° tailwind, 270° from the left. Weather-vane direction is not a confirmed shooting wind. The engine needs direction relative to the shot so it can split the wind into head/tail and cross components.</dd>
+        </dl>
+      </section>
+
+      <section id="help-atmosphere">
+        <h3>Atmosphere</h3>
+        <dl>
+          <dt>Atmosphere mode</dt>
+          <dd>ICAO standard, manual weather, or fetched weather after confirmation. ICAO is 15 °C, 1013.25 hPa, dry air. It is a standard atmosphere, not current conditions. Use ICAO for a repeatable baseline. Use manual or confirmed fetch for the day you are shooting.</dd>
+          <dt>Temperature</dt>
+          <dd>Air temperature at the firing point. Required in manual and confirmed-fetch modes. Used for density and speed of sound.</dd>
+          <dt>Pressure</dt>
+          <dd>Air pressure. Required in manual and confirmed-fetch modes. Pressure is a main input to air density, which changes drag.</dd>
+          <dt>Pressure type</dt>
+          <dd>Station pressure is the absolute pressure at the firing point. Sea-level pressure is converted with altitude. If station pressure is entered, altitude is not applied again.</dd>
+          <dt>Humidity, percent</dt>
+          <dd>Relative humidity. ICAO uses 0%. Manual mode uses 50% if the field is left at 50 or cleared, and the result marks that default. Humidity slightly changes density and speed of sound.</dd>
+          <dt>Altitude</dt>
+          <dd>Firing-point altitude. Required when pressure type is sea-level. Density altitude is not an input; the result computes it.</dd>
+          <dt>Fill local weather</dt>
+          <dd>Optional. Uses device location only when clicked. Fills atmosphere fields that stay editable. This sends location to Open-Meteo. Use it as a starting point, then confirm or edit the fields.</dd>
+        </dl>
+      </section>
+
+      <section id="help-location">
+        <h3>Location and weather</h3>
+        <dl>
+          <dt>Place name / Search place</dt>
+          <dd>Looks up a place with Open-Meteo geocoding. The place is shown before any weather fetch. Search happens only after you click.</dd>
+          <dt>Use my location</dt>
+          <dd>Uses device location only when asked. The browser reports the coordinates; the app does not round them.</dd>
+          <dt>Latitude / Longitude</dt>
+          <dd>Coordinates for a weather fetch. Shown to four decimal places after a place is selected. You can type coordinates directly.</dd>
+          <dt>Fetch current weather</dt>
+          <dd>Fetches Open-Meteo current conditions for the selected coordinates. The fetch is a starting point. Weather fetch prefers station pressure, fills station pressure type, and may fill altitude from the weather elevation. It does not treat weather wind as a confirmed shooting wind. A failed fetch does not switch the form to ICAO.</dd>
+          <dt>Confirm checkbox</dt>
+          <dd>Required before calculating with fetched weather. Editing atmosphere fields also counts as confirmation. This keeps a fetch from being treated as a finished shooting condition until you accept it.</dd>
+          <dt>Stale-weather checkbox</dt>
+          <dd>Required when fetched weather is older than 60 minutes. Use it only when you accept that the cached observation may no longer match current conditions.</dd>
+          <dt>Recent places</dt>
+          <dd>In-memory list for this tab, up to 8 places. Reset inputs currently leaves this list on screen. Clear session removes it.</dd>
+        </dl>
+      </section>
+
+      <section id="help-truing">
+        <h3>Truing</h3>
+        <dl>
+          <dt>Observed range</dt>
+          <dd>Distance of the observed shot. The solver uses this range to match the drop you actually saw.</dd>
+          <dt>Observed drop</dt>
+          <dd>Actual drop or hold seen for the current load and atmosphere. Positive drop is below the line of sight. A positive angular value is come-up.</dd>
+          <dt>Drop unit</dt>
+          <dd>Linear drop in the active drop unit, or angular hold in the active MOA/MIL. Choose the unit that matches how you recorded the shot.</dd>
+          <dt>Solve for</dt>
+          <dd>True muzzle velocity or true BC. The solver matches the observed drop with the same 3DOF engine. True one quantity at a time.</dd>
+          <dt>Solve truing / Apply to load</dt>
+          <dd>Solve first, then apply. Applying writes the solved MV or BC into the load and records truing provenance on later results.</dd>
+        </dl>
+      </section>
+
+      <section id="help-elr">
+        <h3>Advanced physics (ELR)</h3>
+        <p>Off by default. Default tables stay on the Engine 1.2.0 3DOF path. Turn a model on only when you have the extra inputs.</p>
+        <dl>
+          <dt>Include spin drift</dt>
+          <dd>Adds Miller stability and Litz drift. Needs twist rate and direction. Bullet length is optional; if blank, length is estimated from caliber and weight. Right-hand twist drifts right.</dd>
+          <dt>Barrel twist rate / unit / direction</dt>
+          <dd>Twist is entered as a number such as 10 for 1:10, in inches or millimetres per turn. Direction is right-hand or left-hand. Spin drift needs the twist so the engine can estimate stability and drift.</dd>
+          <dt>Bullet length</dt>
+          <dd>Optional measured length. Used only when spin drift is on. A measured length is better than the caliber-and-weight estimate.</dd>
+          <dt>Include Coriolis and Eötvös</dt>
+          <dd>Adds Earth-rotation deflection. Needs shooter latitude and shooting azimuth. When Coriolis is on, the level zero solve uses the same Coriolis model.</dd>
+          <dt>Shooter latitude</dt>
+          <dd>-90 to 90 degrees. Northern Hemisphere shots deflect right. Latitude sets the size of the Earth-rotation effect.</dd>
+          <dt>Shooting azimuth</dt>
+          <dd>Compass direction of fire: 0° north, 90° east. An eastbound shot is slightly high; a westbound shot is slightly low.</dd>
+        </dl>
+      </section>
+
+      <section id="help-actions">
+        <h3>Calculate, Reset inputs, and Clear session</h3>
+        <dl>
+          <dt>Calculate trajectory</dt>
+          <dd>Runs the engine when the form is valid. Required fields must be filled and in range before the button enables.</dd>
+          <dt>Reset inputs</dt>
+          <dd>Restores the default form, keeps profiles saved in this session, and clears the import status. It currently leaves recent places in memory.</dd>
+          <dt>Clear session</dt>
+          <dd>Wipes in-memory profiles, inputs, weather, places, and results. The privacy panel has the same action. Use this when you want the tab to forget the current setup.</dd>
+        </dl>
+      </section>
+
+      <section id="help-outputs">
+        <h3>Outputs</h3>
+        <p>After a successful calculation the results panel shows an estimate statement and an omission statement. With ELR off, spin drift and Coriolis are not included.</p>
+        <ul>
+          <li>KPI strip: zero correction, air density and density altitude, max drop, max wind or lateral hold, and truing provenance when present.</li>
+          <li>Trajectory chart. Chart drop is signed: negative is above the line of sight, positive is below. With no wind and ELR off, the chart shows drop only.</li>
+          <li>Range table columns: range, drop below LOS, come-up, elevation clicks, optional wind or lateral hold and clicks, velocity, calculated energy, and time of flight.</li>
+          <li>Zero row. On an inclined shot the level-zero range is marked “level zero”, and drop at that range is not necessarily zero.</li>
+          <li>Transonic (Mach &lt; 1.2) and subsonic (Mach &lt; 1.0) row colors.</li>
+          <li>Hold direction: bullet drift is + Right / − Left. A 3 o'clock wind drifts the bullet left, so the table hold is to the right.</li>
+          <li>Model notes and provenance: zero confirmation, atmosphere, density, speed of sound, station pressure, whether sea-level conversion ran, defaults used, weather source, engine version, drag table, BC reference note, and rounding.</li>
+          <li>Display rounding is display only and does not feed the next calculation.</li>
+          <li>Energy is calculated from bullet weight and calculated velocity. A hunting-energy threshold is the user's judgment.</li>
+          <li>A failed zero solve, failed integration, or Mach outside the drag table returns an error and no table.</li>
+        </ul>
+      </section>
+
+      <section id="help-compare">
+        <h3>Load comparison</h3>
+        <p>Pin as Load A, choose Load B from the current result, a quick-pick load, or a saved profile, then overlay. Drop delta and drift delta are Load B minus Load A. Use comparison to see how a second load differs at the same ranges, atmosphere, and shot.</p>
+      </section>
+
+      <section id="help-profiles">
+        <h3>Saved profiles and session JSON import/export</h3>
+        <dl>
+          <dt>Profile name</dt>
+          <dd>Name stored with the in-memory profile.</dd>
+          <dt>Save rifle and ammunition profile</dt>
+          <dd>Saves the current rifle and load fields, including BC reference and the units in use. Profiles stay in this tab only.</dd>
+          <dt>Load profile / Delete profile</dt>
+          <dd>Load converts the saved units into the units currently selected. A profile without units, or a corrupt profile, cannot be used to calculate.</dd>
+          <dt>Download session / profiles (.json)</dt>
+          <dd>Writes <code>ballistics-session-v1.json</code> on this device. Weather coordinates are not included. Download writes form fields, in-memory profiles, and truing provenance. Session JSON is the persistence path because the app no longer keeps the setup in browser storage.</dd>
+          <dt>Import (.json)</dt>
+          <dd>Reads a session file into memory. Import accepts schema version 1, at most 256 KB, at most 50 profiles, and a closed field list. Import does not restore latitude, longitude, place, or weather cache. Confirmed fetched weather is imported as manual weather. A bad, oversized, or unexpected file leaves the current session unchanged.</dd>
+        </dl>
+      </section>
+
+      <section id="help-export">
+        <h3>Range-card and pocket exports</h3>
+        <p>Range-card exports are created on the device after a calculation: PDF, CSV, Excel, image, print range card, export pocket DOPE, and print pocket DOPE. Exports include the estimate statement, omission statement, engine and atmosphere provenance, confirmed inputs, and the table.</p>
+        <p><strong>Omit precise coordinates, keep place name</strong> and <strong>Omit location entirely</strong> are checked by default. If an export includes location, coordinates, or fetched weather, that information leaves the device inside the file. CSV cells that look like spreadsheet formulas are neutralized.</p>
+      </section>
+
+      <section id="help-model">
+        <h3>What the model includes and omits</h3>
+        <p>The default path is a 3DOF point-mass trajectory with G1 or G7 drag, a level zero solve, optional shooting angle, wind, and atmosphere. Spin drift, Coriolis, and Eötvös stay off unless Advanced physics (ELR) is turned on. The calculator does not model a firing solution, a specific optic zero procedure beyond the entered zero, or a hunting-energy rule. Confirm published load data for the lot in use.</p>
+      </section>
+
+      <p><a class="back-link" id="backToCalculator" href="#calculator-view">Back to calculator</a></p>
     </section>
   </main>
 
