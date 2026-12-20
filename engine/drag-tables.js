@@ -65,6 +65,51 @@ export function tableForModel(dragModel) {
   return null;
 }
 
+const pchipCache = new WeakMap();
+
+function pchipSlopes(rows) {
+  const cached = pchipCache.get(rows);
+  if (cached) return cached;
+  const n = rows.length;
+  const h = new Array(n - 1);
+  const delta = new Array(n - 1);
+  for (let i = 0; i < n - 1; i += 1) {
+    h[i] = rows[i + 1][0] - rows[i][0];
+    delta[i] = (rows[i + 1][1] - rows[i][1]) / h[i];
+  }
+  const d = new Array(n);
+  d[0] = delta[0];
+  d[n - 1] = delta[n - 2];
+  for (let i = 1; i < n - 1; i += 1) {
+    if (delta[i - 1] === 0 || delta[i] === 0 || delta[i - 1] * delta[i] < 0) {
+      d[i] = 0;
+    } else {
+      const w1 = 2 * h[i] + h[i - 1];
+      const w2 = h[i] + 2 * h[i - 1];
+      d[i] = (w1 + w2) / (w1 / delta[i - 1] + w2 / delta[i]);
+    }
+  }
+  const limit = (di, slope) => {
+    if (slope === 0 || di / slope < 0) return 0;
+    if (Math.abs(di) > 3 * Math.abs(slope)) return 3 * slope;
+    return di;
+  };
+  d[0] = limit(d[0], delta[0]);
+  d[n - 1] = limit(d[n - 1], delta[n - 2]);
+  for (let i = 1; i < n - 1; i += 1) {
+    if (delta[i - 1] * delta[i] <= 0) d[i] = 0;
+    else {
+      const a = d[i] / delta[i - 1];
+      const b = d[i] / delta[i];
+      const s = a * a + b * b;
+      if (s > 9) d[i] *= 3 / Math.sqrt(s);
+    }
+  }
+  const slopes = { h, d };
+  pchipCache.set(rows, slopes);
+  return slopes;
+}
+
 export function interpolateCd(rows, mach) {
   const min = rows[0][0];
   const max = rows[rows.length - 1][0];
@@ -80,8 +125,14 @@ export function interpolateCd(rows, mach) {
     if (rows[mid][0] <= mach) lo = mid;
     else hi = mid;
   }
-  const [m0, c0] = rows[lo];
-  const [m1, c1] = rows[hi];
-  const t = (mach - m0) / (m1 - m0);
-  return { ok: true, cd: c0 + t * (c1 - c0) };
+  const { h, d } = pchipSlopes(rows);
+  const t = (mach - rows[lo][0]) / h[lo];
+  const t2 = t * t;
+  const t3 = t2 * t;
+  const h00 = 2 * t3 - 3 * t2 + 1;
+  const h10 = t3 - 2 * t2 + t;
+  const h01 = -2 * t3 + 3 * t2;
+  const h11 = t3 - t2;
+  const cd = h00 * rows[lo][1] + h10 * h[lo] * d[lo] + h01 * rows[hi][1] + h11 * h[lo] * d[hi];
+  return { ok: true, cd };
 }

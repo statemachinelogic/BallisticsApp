@@ -9,6 +9,8 @@ import {
   toMeters,
   toMps,
   toPascal,
+  radiansToMil,
+  radiansToMoa,
 } from "../engine/units.js";
 import {
   formatAngle,
@@ -22,7 +24,7 @@ import {
 } from "./format.js";
 import { canCalculate, parseNumber, validateForm } from "./validate.js";
 import { escapeHtml } from "./escape.js";
-import { isCalculationInput, presetOverwrites, resolvedHumidityPercent } from "./form-units.js";
+import { convertLinearDrop, convertTwistRate, isCalculationInput, presetOverwrites, resolvedHumidityPercent } from "./form-units.js";
 import { convertProfileToUnits, profileUnitsFromForm } from "./profiles.js";
 import { clockFromDegrees, degreesFromClock, presetById } from "./presets.js";
 import { trajectoryChartSvg } from "./chart.js";
@@ -116,6 +118,7 @@ function readForm() {
     weight: field("weight"),
     dragModel: field("dragModel"),
     bc: field("bc"),
+    bcReference: field("bcReference") || "icao",
     mv: field("mv"),
     maxRange: field("maxRange"),
     step: field("step"),
@@ -173,6 +176,7 @@ function currentUnits() {
     pressureUnit: field("pressureUnit"),
     windUnit: field("windUnit"),
     altitudeUnit: field("altitudeUnit"),
+    twistUnit: field("twistUnit"),
   };
 }
 
@@ -223,6 +227,12 @@ function convertChangedUnits(prev, next, skip = new Set()) {
   }
   if (prev.altitudeUnit !== next.altitudeUnit) {
     convertNumber("altitude", (v) => fromMeters(toMeters(v, prev.altitudeUnit), next.altitudeUnit));
+  }
+  if (prev.sightUnit !== next.sightUnit && field("truingDropUnit") !== "angular") {
+    convertNumber("truingDrop", (v) => convertLinearDrop(v, prev.sightUnit, next.sightUnit));
+  }
+  if (prev.twistUnit && next.twistUnit && prev.twistUnit !== next.twistUnit) {
+    convertNumber("twistRate", (v) => convertTwistRate(v, prev.twistUnit, next.twistUnit));
   }
 }
 
@@ -402,6 +412,7 @@ function toEngineInput(form) {
     bulletMassKg: toKg(Number(form.weight), form.weightUnit),
     dragModel: form.dragModel,
     ballisticCoefficient: Number(form.bc),
+    bcReference: form.bcReference === "asm" ? "asm" : "icao",
     muzzleVelocityMps: toMps(Number(form.mv), form.velocityUnit),
     maxRangeM: toMeters(Number(form.maxRange), form.distanceUnit),
     stepM: toMeters(Number(form.step), form.distanceUnit),
@@ -656,7 +667,7 @@ function renderResult(result, form) {
       <p>Air density and speed of sound follow ICAO lapse with height along the trajectory, starting from the firing-point atmosphere.</p>
       <h3>Optional ELR physics</h3>
       <p>${escapeHtml(result.omissionStatement)}</p>
-      <p>Spin drift, when enabled, uses Miller gyroscopic stability Sg = 30 m / (t² d³ l (1 + l²)) with a (V/2800 fps)^(1/3) correction, then the Litz approximation drift_in = 1.25 (Sg + 1.2) TOF^1.83. Right-hand twist drifts right. The drift is added to lateral displacement and to the windage hold.</p>
+      <p>Spin drift, when enabled, uses Miller gyroscopic stability Sg = 30 m / (t² d³ l (1 + l²)) with a (V/2800 fps)^(1/3) correction and the atmosphere factor ((T°F + 460) / 519) × (29.92 / station inHg), then the Litz approximation drift_in = 1.25 (Sg + 1.2) TOF^1.83. Right-hand twist drifts right. The drift is added to lateral displacement and to the windage hold.</p>
       <p>Coriolis, when enabled, integrates a = −2 Ω × v with Ω = 7.2921159×10⁻⁵ rad/s. Horizontal deflection is + Right / − Left. The vertical Eötvös term makes an eastbound shot slightly high and a westbound shot slightly low. Both models stay off unless Advanced physics (ELR) is turned on.</p>
       ${result.spinDrift ? `<p>Spin drift inputs: twist 1:${escapeHtml(String(result.spinDrift.twistInPerTurn))} in, ${escapeHtml(result.spinDrift.twistDirection)}-hand, Sg ${result.spinDrift.sg.toFixed(2)}${result.spinDrift.lengthEstimated ? ", bullet length estimated from caliber and weight" : ""}.</p>` : ""}
       ${result.coriolis ? `<p>Coriolis inputs: latitude ${escapeHtml(String(result.coriolis.latitudeDeg))}°, azimuth ${escapeHtml(String(result.coriolis.azimuthDeg))}°.</p>` : ""}
@@ -679,7 +690,7 @@ Timestamp ${result.timestamp}
 Rifle ${escapeHtml(form.rifleName || "(none)")}
 Ammunition ${escapeHtml(form.ammunitionName || "(none)")}
 Zero ${escapeHtml(form.zeroRange)} ${escapeHtml(form.distanceUnit)}; sight ${escapeHtml(form.sightHeight)} ${escapeHtml(form.sightUnit)}; zero height ${escapeHtml(form.zeroHeight || 0)}
-Caliber ${escapeHtml(form.caliber)} ${escapeHtml(form.caliberUnit)}; weight ${escapeHtml(form.weight)} ${escapeHtml(form.weightUnit)}; BC ${escapeHtml(form.bc)} ${escapeHtml(form.dragModel)}; MV ${escapeHtml(form.mv)} ${escapeHtml(form.velocityUnit)}
+Caliber ${escapeHtml(form.caliber)} ${escapeHtml(form.caliberUnit)}; weight ${escapeHtml(form.weight)} ${escapeHtml(form.weightUnit)}; BC ${escapeHtml(form.bc)} ${escapeHtml(form.dragModel)}; BC reference ${escapeHtml(form.bcReference === "asm" ? "ASM / Metro" : "ICAO")}; MV ${escapeHtml(form.mv)} ${escapeHtml(form.velocityUnit)}
 ${result.truingProvenance ? escapeHtml(result.truingProvenance) : ""}
 Wind ${escapeHtml(form.windSpeed || 0)} ${escapeHtml(form.windUnit)} from ${escapeHtml(form.windDirection || "n/a")}° relative to the shot
 Defaults: ${escapeHtml((result.provenance.defaultsUsed || []).join(", ") || "none")}
@@ -718,8 +729,8 @@ function calculate() {
   const losRad = (Number(form.shootingAngle || 0) * Math.PI) / 180;
   const zeroCorrRad = outcome.result.zero.launchAngleRad - losRad;
   const zeroCorrection = form.angularUnit === "MIL"
-    ? zeroCorrRad * 1000
-    : (zeroCorrRad * 180 / Math.PI) * 60;
+    ? radiansToMil(zeroCorrRad)
+    : radiansToMoa(zeroCorrRad);
   const result = {
     ...outcome.result,
     timestamp,
@@ -1273,12 +1284,6 @@ function bind() {
         $("weatherConfirm").checked = true;
       }
       if ((el.id === "mv" || el.id === "bc") && !state.applyingTruing) clearTruingProvenance();
-      if (el.id === "twistUnit" && state.lastTwistUnit && state.lastTwistUnit !== field("twistUnit")) {
-        const raw = Number(field("twistRate"));
-        if (Number.isFinite(raw)) {
-          $("twistRate").value = String(Number((state.lastTwistUnit === "in" ? raw * 25.4 : raw / 25.4).toPrecision(8)));
-        }
-      }
       state.lastTwistUnit = field("twistUnit");
       const nextUnits = currentUnits();
       convertChangedUnits(state.lastUnits, nextUnits);
@@ -1375,6 +1380,7 @@ function bind() {
       sightHeight: field("sightHeight"),
       zeroRange: field("zeroRange"),
       zeroHeight: field("zeroHeight"),
+      bcReference: field("bcReference") === "asm" ? "asm" : "icao",
       units: profileUnitsFromForm(readForm()),
     };
     if (!profileIsValid(profile)) {

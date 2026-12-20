@@ -167,6 +167,10 @@ export function radiansToMoa(radians) {
   return (radians * 180) / Math.PI * 60;
 }
 
+export function radiansToMil(radians) {
+  return radians * 1000;
+}
+
 export function dropToMoa(dropM, rangeM) {
   if (rangeM === 0) return 0;
   return radiansToMoa(Math.atan(dropM / rangeM));
@@ -174,7 +178,12 @@ export function dropToMoa(dropM, rangeM) {
 
 export function dropToMil(dropM, rangeM) {
   if (rangeM === 0) return 0;
-  return (dropM / rangeM) * 1000;
+  return radiansToMil(Math.atan(dropM / rangeM));
+}
+
+export function milToDropM(mil, rangeM) {
+  if (rangeM === 0) return 0;
+  return Math.tan(mil / 1000) * rangeM;
 }
 
 export function sectionalDensityLbPerIn2(massKg, diameterM) {

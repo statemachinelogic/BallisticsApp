@@ -1,6 +1,6 @@
 # Reference cases
 
-These cases check that engine version 1.1.0 matches named independent references. Level-fire drop, velocity, and time of flight remain within the recorded tolerances. Inclined fire uses a level zero and altitude-varying atmosphere. The inclined check compares Engine 1.1.0 with py-ballisticcalc 3.1.1 using the same level-zero then look-angle convention. The tolerances measure agreement with those references. They are not a promise about a real rifle.
+These cases check that engine version 1.2.0 matches named independent references. Level-fire drop, velocity, and time of flight remain within the recorded tolerances. Inclined fire uses a level zero and altitude-varying atmosphere. The inclined check compares Engine 1.2.0 with py-ballisticcalc 3.1.1 using the same level-zero then look-angle convention. The tolerances measure agreement with those references. They are not a promise about a real rifle.
 
 ## Sources
 
@@ -20,7 +20,7 @@ Common load used with py-ballisticcalc unless a case says otherwise:
 
 py-ballisticcalc wind direction 270° is wind from the right, matching this engine’s 90°. py-ballisticcalc wind direction 180° is a headwind, matching this engine’s 0°.
 
-py-ballisticcalc varies density with altitude during flight. Engine 1.1.0 also varies density and speed of sound with height, using ICAO lapse from the firing-point atmosphere. Inclined fire uses a level zero, then rotates the bore by the shooting angle.
+py-ballisticcalc varies density with altitude during flight. Engine 1.2.0 also varies density and speed of sound with height, using ICAO lapse from the firing-point atmosphere. Inclined fire uses a level zero, then rotates the bore by the shooting angle.
 
 ## Recorded tolerances
 

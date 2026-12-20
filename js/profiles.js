@@ -21,6 +21,10 @@ export function profileHasUnits(profile) {
   return Boolean(profile?.units) && UNIT_KEYS.every((key) => typeof profile.units[key] === "string" && profile.units[key] !== "");
 }
 
+export function profileBcReference(profile) {
+  return profile?.bcReference === "asm" || profile?.bcReference === "metro" ? "asm" : "icao";
+}
+
 function convertField(value, converter) {
   if (value === "" || value == null) return value;
   const n = Number(value);
@@ -43,6 +47,7 @@ export function convertProfileToUnits(profile, targetUnits) {
       sightHeight: convertField(profile.sightHeight, (v) => convertLength(v, from.sightUnit, targetUnits.sightUnit)),
       zeroHeight: convertField(profile.zeroHeight, (v) => convertLength(v, from.sightUnit, targetUnits.sightUnit)),
       zeroRange: convertField(profile.zeroRange, (v) => convertLength(v, from.distanceUnit, targetUnits.distanceUnit)),
+      bcReference: profileBcReference(profile),
       units: { ...targetUnits },
     },
   };

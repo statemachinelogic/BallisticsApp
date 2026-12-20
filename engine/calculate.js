@@ -1,4 +1,5 @@
 import {
+  ASM_TO_ICAO_BC,
   BC_REFERENCE_NOTE,
   ENERGY_STATEMENT,
   ENGINE_MAX_RANGE_M,
@@ -15,7 +16,7 @@ import {
 import { resolveAtmosphere } from "./atmosphere.js";
 import { tableForModel } from "./drag-tables.js";
 import { litzSpinDriftM, omissionStatementFor, resolveElrOptions } from "./elr.js";
-import { integratePath, solveZero, windVector } from "./trajectory.js";
+import { angularHoldRangeM, integratePath, solveZero, windVector } from "./trajectory.js";
 import {
   dropToMil,
   dropToMoa,
@@ -30,6 +31,16 @@ function fail(code, error) {
 function requireFinite(value, name) {
   if (!Number.isFinite(value)) return `${name} is missing or not a usable number.`;
   return null;
+}
+
+export function normalizeBcReference(value) {
+  if (value == null || value === "" || value === "icao" || value === "ICAO") return "icao";
+  if (value === "asm" || value === "metro" || value === "ASM" || value === "ASM / Metro") return "asm";
+  return null;
+}
+
+export function effectiveBallisticCoefficient(ballisticCoefficient, bcReference) {
+  return bcReference === "asm" ? ballisticCoefficient * ASM_TO_ICAO_BC : ballisticCoefficient;
 }
 
 const RANGE_UNIQUE_TOL_M = 1e-4;
@@ -95,6 +106,10 @@ export function calculateTrajectory(input) {
   const windSpeedMps = Number.isFinite(input.windSpeedMps) ? input.windSpeedMps : 0;
   const distanceBasis = input.distanceBasis || "los";
   const angularUnit = input.angularUnit === "MIL" ? "MIL" : "MOA";
+  const bcReference = normalizeBcReference(input.bcReference);
+  if (!bcReference) {
+    return fail("invalid-input", "BC reference must be ICAO or ASM / Metro.");
+  }
 
   if (input.zeroRangeM <= 0) return fail("invalid-input", "Zero range must be greater than zero.");
   if (input.sightHeightM <= 0) return fail("invalid-input", "Sight height must be greater than zero.");
@@ -129,7 +144,7 @@ export function calculateTrajectory(input) {
   if (!atmosphereResult.ok) return fail("atmosphere", atmosphereResult.error);
   const atmosphere = atmosphereResult.atmosphere;
 
-  const elr = resolveElrOptions(input);
+  const elr = resolveElrOptions(input, atmosphere);
   if (!elr.ok) return fail("invalid-input", elr.error);
   const omissionStatement = omissionStatementFor(elr.spin, elr.coriolis);
 
@@ -140,7 +155,8 @@ export function calculateTrajectory(input) {
   }
 
   const sd = sectionalDensityLbPerIn2(input.bulletMassKg, input.bulletDiameterM);
-  const formFactor = sd / input.ballisticCoefficient;
+  const ballisticCoefficient = effectiveBallisticCoefficient(input.ballisticCoefficient, bcReference);
+  const formFactor = sd / ballisticCoefficient;
   const areaM2 = Math.PI * (input.bulletDiameterM / 2) ** 2;
   const wind = windVector(windSpeedMps, windSpeedMps === 0 ? 0 : input.windDirectionDeg);
 
@@ -178,17 +194,19 @@ export function calculateTrajectory(input) {
     const spinDriftM = elr.spin ? litzSpinDriftM(elr.spin.sg, sample.timeS, elr.spin.twistDirection) : 0;
     const lateralM = sample.lateralM + spinDriftM;
     const energyJ = 0.5 * input.bulletMassKg * sample.velocityMps ** 2;
+    const holdRangeM = angularHoldRangeM(sample, ctx);
     const elevation = angularUnit === "MIL"
-      ? dropToMil(sample.dropM - zeroHeightM, sample.rangeM)
-      : dropToMoa(sample.dropM - zeroHeightM, sample.rangeM);
+      ? dropToMil(sample.dropM - zeroHeightM, holdRangeM)
+      : dropToMoa(sample.dropM - zeroHeightM, holdRangeM);
     const showLateral = windSpeedMps > 0 || Boolean(elr.spin) || Boolean(elr.coriolis);
     const windHold = !showLateral
       ? null
       : (angularUnit === "MIL"
-        ? dropToMil(-lateralM, sample.rangeM)
-        : dropToMoa(-lateralM, sample.rangeM));
+        ? dropToMil(-lateralM, holdRangeM)
+        : dropToMoa(-lateralM, holdRangeM));
     return {
       rangeM: sample.rangeM,
+      holdRangeM,
       dropM: sample.dropM,
       elevation,
       windHold,
@@ -213,6 +231,7 @@ export function calculateTrajectory(input) {
       dragModel: input.dragModel,
       dragTableId: table.id,
       dragTableVersion: table.version,
+      bcReference,
       bcReferenceNote: BC_REFERENCE_NOTE,
       atmosphereModel: atmosphere.modelName,
       atmosphereMode: atmosphere.mode,
@@ -251,6 +270,7 @@ export function calculateTrajectory(input) {
         dragModel: input.dragModel,
         dragTableId: table.id,
         dragTableVersion: table.version,
+        bcReference,
         bcReferenceNote: BC_REFERENCE_NOTE,
         atmosphereModel: atmosphere.modelName,
         atmosphereMode: atmosphere.mode,
@@ -265,6 +285,8 @@ export function calculateTrajectory(input) {
           bulletMassKg: input.bulletMassKg,
           dragModel: input.dragModel,
           ballisticCoefficient: input.ballisticCoefficient,
+          bcReference,
+          effectiveBallisticCoefficient: ballisticCoefficient,
           muzzleVelocityMps: input.muzzleVelocityMps,
           maxRangeM: input.maxRangeM,
           stepM: input.stepM,

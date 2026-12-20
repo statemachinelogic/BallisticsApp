@@ -35,6 +35,17 @@ export function formatConverted(value) {
   return String(Number(value.toPrecision(8)));
 }
 
+export function convertTwistRate(value, fromUnit, toUnit) {
+  if (fromUnit === toUnit) return value;
+  if (fromUnit === "in" && toUnit === "mm") return value * 25.4;
+  if (fromUnit === "mm" && toUnit === "in") return value / 25.4;
+  throw new Error(`Unknown twist unit conversion: ${fromUnit} to ${toUnit}`);
+}
+
+export function convertLinearDrop(value, fromUnit, toUnit) {
+  return convertLength(value, fromUnit, toUnit);
+}
+
 export function presetOverwrites(_preset) {
   // Presets change units only. Existing numeric values are converted, not replaced.
   return new Set();

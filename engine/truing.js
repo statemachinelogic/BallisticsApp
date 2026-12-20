@@ -1,5 +1,5 @@
 import { calculateTrajectory } from "./calculate.js";
-import { dropToMil, dropToMoa } from "./units.js";
+import { dropToMil, dropToMoa, milToDropM } from "./units.js";
 
 const MV_MIN_MPS = 150;
 const MV_MAX_MPS = 1500;
@@ -13,7 +13,7 @@ function fail(code, error, extra = {}) {
 }
 
 export function comeUpToDropM(comeUp, rangeM, angularUnit, zeroHeightM = 0) {
-  if (angularUnit === "MIL") return (comeUp / 1000) * rangeM + zeroHeightM;
+  if (angularUnit === "MIL") return milToDropM(comeUp, rangeM) + zeroHeightM;
   const rad = ((comeUp / 60) * Math.PI) / 180;
   return Math.tan(rad) * rangeM + zeroHeightM;
 }
@@ -60,6 +60,15 @@ function dropAtRange(input, rangeM) {
   const row = outcome.result.rows.find((sample) => Math.abs(sample.rangeM - rangeM) < 1e-6);
   if (!row) return fail("integration", "The trajectory did not produce a sample at the exact observed range.");
   return { ok: true, dropM: row.dropM, row, result: outcome.result };
+}
+
+function observationHoldRangeM(input, rangeM, observedDrop) {
+  const unit = observedDrop?.unit;
+  if (unit !== "MOA" && unit !== "MIL") return { ok: true, rangeM };
+  const sampled = dropAtRange(input, rangeM);
+  if (!sampled.ok) return sampled;
+  const holdRangeM = Number.isFinite(sampled.row.holdRangeM) ? sampled.row.holdRangeM : rangeM;
+  return { ok: true, rangeM: holdRangeM };
 }
 
 function bisect(evaluate, lo, hi, target, increasing, formatBand) {
@@ -110,7 +119,9 @@ export function trueMuzzleVelocity(input, observedRangeM, observedDrop) {
     return fail("invalid-input", "Observed range must be greater than zero.");
   }
   const zeroHeightM = Number.isFinite(input.zeroHeightM) ? input.zeroHeightM : 0;
-  const observed = observedDropToMeters(observedDrop, observedRangeM, zeroHeightM);
+  const hold = observationHoldRangeM(input, observedRangeM, observedDrop);
+  if (!hold.ok) return hold;
+  const observed = observedDropToMeters(observedDrop, hold.rangeM, zeroHeightM);
   if (!observed.ok) return observed;
 
   const evaluate = (mv) => dropAtRange({ ...input, muzzleVelocityMps: mv }, observedRangeM);
@@ -139,7 +150,9 @@ export function trueBallisticCoefficient(input, observedRangeM, observedDrop) {
     return fail("invalid-input", "Observed range must be greater than zero.");
   }
   const zeroHeightM = Number.isFinite(input.zeroHeightM) ? input.zeroHeightM : 0;
-  const observed = observedDropToMeters(observedDrop, observedRangeM, zeroHeightM);
+  const hold = observationHoldRangeM(input, observedRangeM, observedDrop);
+  if (!hold.ok) return hold;
+  const observed = observedDropToMeters(observedDrop, hold.rangeM, zeroHeightM);
   if (!observed.ok) return observed;
 
   const evaluate = (bc) => dropAtRange({ ...input, ballisticCoefficient: bc }, observedRangeM);

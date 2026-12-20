@@ -10,7 +10,7 @@ import { calculateTrajectory } from "../engine/index.js";
 import { CASE_308 } from "./helpers.js";
 import { formatDrop } from "../js/format.js";
 import { presetOverwrites, resolvedHumidityPercent } from "../js/form-units.js";
-import { convertProfileToUnits } from "../js/profiles.js";
+import { convertProfileToUnits, profileBcReference } from "../js/profiles.js";
 import { escapeHtml } from "../js/escape.js";
 
 function memoryStorage() {
@@ -117,7 +117,7 @@ test("exports contain provenance, table, and estimate statements", () => {
   const pdf = buildPdf(result, rows, {});
   const xlsx = buildXlsx(result, rows, { omitLocation: true });
   for (const text of [csv, pdf]) {
-    assert.match(text, /1\.1\.0/);
+    assert.match(text, /1\.2\.0/);
     assert.match(text, /Spin drift and Coriolis are not included/);
     assert.match(text, /calculated estimates/);
     assert.match(text, /2026-12-19T20:00:00.000Z/);
@@ -156,6 +156,8 @@ test("profile load converts stored units into the current units", () => {
   assert.ok(Math.abs(Number(converted.profile.mv) - 2600) < 1);
   assert.ok(Math.abs(Number(converted.profile.sightHeight) - 1.5) < 0.01);
   assert.ok(Math.abs(Number(converted.profile.zeroRange) - 100) < 0.01);
+  assert.equal(converted.profile.bcReference, "icao");
+  assert.equal(profileBcReference({ bcReference: "asm" }), "asm");
 });
 
 test("profile without units is refused", () => {

@@ -9,7 +9,7 @@ Reference-case tolerances are recorded in `docs/reference-cases.md` only after t
 - Language: JavaScript (ECMAScript modules), IEEE-754 binary64.
 - Artifact: the `engine/` modules, loaded by the static web app and by the Node test runner. Localhost and a later domain host serve those same files.
 - Internal units: SI (metres, metres per second, kilograms, pascals, kelvin, seconds).
-- Engine version: `1.1.0`. Any change that can change a number bumps this version. Version 1.1.0 solves zero on a level line of sight, rotates that zeroed bore for an inclined shot, and varies air density and speed of sound with height along the trajectory. Version 1.0.1 kept the 1.0.0 trajectory model, reported `zero.launchAngleMoa` as the angle above the line of sight, and collapsed range-table samples that differ by less than 0.1 mm.
+- Engine version: `1.2.0`. Any change that can change a number bumps this version. Version 1.2.0 uses line-of-sight slant range for inclined angular holds in horizontal-range mode, exact `atan` / `tan` MIL conversions, Miller atmosphere correction, optional ASM / Metro BC conversion, Coriolis-free zeroing, and PCHIP drag-table interpolation. Version 1.1.0 solves zero on a level line of sight, rotates that zeroed bore for an inclined shot, and varies air density and speed of sound with height along the trajectory. Version 1.0.1 kept the 1.0.0 trajectory model, reported `zero.launchAngleMoa` as the angle above the line of sight, and collapsed range-table samples that differ by less than 0.1 mm.
 
 JavaScript was chosen so the browser and the test runner execute the same source with no separate compile step. The engine uses only deterministic arithmetic. It does not read the clock, the locale, or thread state.
 
@@ -27,7 +27,7 @@ Table identity strings:
 - `JBM-BRL-G1-mcg1` version `jbm-downloads-mcg1`
 - `JBM-BRL-G7-mcg7` version `jbm-downloads-mcg7`
 
-Interpolation: linear in Mach on the stored grid. A Mach number outside the stored table is a hard failure. The engine does not extrapolate.
+Interpolation: monotonic PCHIP in Mach on the stored grid. A Mach number outside the stored table is a hard failure. The engine does not extrapolate. Linear interpolation remains the historical 1.1.0 method. PCHIP was adopted only after the S1–S12 ICAO and custom-atmosphere golden drops stayed within 0.05 in of the previous linear engine. Moist-air `γ_mix` was evaluated and left out: ICAO dry-air results were unchanged, but the S8 humid golden drop moved from 280.00 in to 279.94 in, outside the recorded 0.05 in band.
 
 ## BC reference atmosphere
 
@@ -42,7 +42,7 @@ BC is applied as:
 
 Because the tables are Cd(Mach), the drag equation uses the calculated air density directly. The engine does not divide by an ICAO or Metro reference density inside the retardation term.
 
-Published commercial BCs are not all measured against one atmosphere. Army Standard Metro (59 °F, 29.5275 inHg, 78% humidity, density 0.0751265 lb/ft³) is the SAAMI / older military reference. ICAO sea-level density is 1.225 kg/m³. Those two densities differ by about 1.8%. This engine does not silently rescale a BC from one reference to the other. The result shows the drag model, the table identity, and this BC note so the user can match the BC to the model and to the source that published it.
+Published commercial BCs are not all measured against one atmosphere. Army Standard Metro (59 °F, 29.5275 inHg, 78% humidity, density 0.0751265 lb/ft³) is the SAAMI / older military reference. ICAO sea-level density is 0.076474 lb/ft³. Those two densities differ by about 1.8%. The default BC reference is ICAO, which preserves previous results. Selecting ASM / Metro multiplies the entered BC by `0.0751265 / 0.076474` so a Standard Metro BC is applied on the ICAO basis. The result shows the drag model, the table identity, the chosen BC reference, and this BC note.
 
 The calculator’s named default atmosphere is ICAO Doc 7488 sea-level: 15 °C, 1013.25 hPa, dry air. That default is a shooting-condition default. It is not a BC conversion.
 
@@ -128,7 +128,7 @@ Display rounding is a UI choice. Stored and exported values keep full engine pre
 
 - Yard: 0.9144 m. Inch: 25.4 mm. Grain: 64.79891 mg.
 - True MOA: 1/60 degree.
-- Milliradian: 1/1000 of the distance.
+- Milliradian: true milliradian from `atan(drop / range)`, inverted with `tan` for come-up to drop.
 - Wind direction: degrees clockwise from the direction of fire. 0° is a headwind (wind from 12 o’clock). 90° is wind from the right (3 o’clock). 180° is a tailwind. 270° is wind from the left (9 o’clock).
 
 ## Headwind
@@ -137,11 +137,11 @@ Headwind and tailwind are included in engine version 1.0.0. Every default result
 
 ## Optional ELR physics
 
-These models are off by default so Engine 1.1.0 golden and reference numbers stay the same.
+These models are off by default so Engine 1.2.0 golden and reference numbers stay the same when ELR is off.
 
-- Miller stability: `Sg = 30 m / (t² d³ l (1 + l²))`, then `Sg × (V/2800 fps)^(1/3)`. Mass is grains, diameter and length are inches, twist `t` is calibers per turn, and `l` is length in calibers. If bullet length is omitted, it is estimated from caliber and weight.
+- Miller stability: `Sg = 30 m / (t² d³ l (1 + l²))`, then `Sg × (V/2800 fps)^(1/3) × ((T°F + 460) / 519) × (29.92 / station inHg)`. Mass is grains, diameter and length are inches, twist `t` is calibers per turn, and `l` is length in calibers. If bullet length is omitted, it is estimated from caliber and weight. ICAO shots use 59 °F and 29.92 inHg, so the atmosphere factor is 1.
 - Litz spin drift: `drift_in = 1.25 (Sg + 1.2) TOF^1.83`. Right-hand twist is positive / right. The drift is added to lateral displacement after integration and is included in the windage hold.
-- Coriolis: `a = -2 Ω × v` with `Ω = 7.2921159e-5 rad/s`, evaluated in East-North-Up and rotated into the shooter frame using latitude and azimuth. Horizontal deflection uses `+ Right / − Left`. The vertical Eötvös term makes an eastbound shot slightly high and a westbound shot slightly low.
+- Coriolis: `a = -2 Ω × v` with `Ω = 7.2921159e-5 rad/s`, evaluated in East-North-Up and rotated into the shooter frame using latitude and azimuth. Horizontal deflection uses `+ Right / − Left`. The vertical Eötvös term makes an eastbound shot slightly high and a westbound shot slightly low. When Coriolis is enabled, the level zero solve includes the same Coriolis model.
 - Truing brackets muzzle velocity or BC and bisects against the same 3DOF RK4 engine until calculated drop matches the observed drop. An observation outside the drop at the search limits is refused.
 
 ## Out of this build

@@ -85,7 +85,7 @@ export function buildPocketDopeSvg(result, displayRows, options = {}) {
     <rect width="${width}" height="${height}" fill="#fff" stroke="#1b1b1b"/>
     <text x="10" y="20" font-size="14" font-weight="700" font-family="sans-serif">Pocket DOPE</text>
     <text x="10" y="36" font-size="11" font-family="sans-serif">${xml(title)}</text>
-    <text x="10" y="50" font-size="10" fill="#444" font-family="sans-serif">Zero ${xml(form.zeroRange || "")} ${xml(form.distanceUnit || "")} · BC ${xml(form.bc || "")} ${xml(form.dragModel || "")} · MV ${xml(form.mv || "")} ${xml(mvUnit)}</text>
+    <text x="10" y="50" font-size="10" fill="#444" font-family="sans-serif">Zero ${xml(form.zeroRange || "")} ${xml(form.distanceUnit || "")} · BC ${xml(form.bc || "")} ${xml(form.dragModel || "")} · ${xml(form.bcReference === "asm" || result.bcReference === "asm" ? "ASM / Metro" : "ICAO")} · MV ${xml(form.mv || "")} ${xml(mvUnit)}</text>
     <text x="10" y="64" font-size="10" fill="#444" font-family="sans-serif">${xml(result.angularUnit || form.angularUnit || "MOA")} · calculated estimates,</text>
     <text x="10" y="78" font-size="10" fill="#444" font-family="sans-serif">not a firing solution.</text>
     ${locationLine}

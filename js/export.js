@@ -66,6 +66,7 @@ export function exportHeaderLines(result, options = {}) {
     ["diameter_m", p.resolvedInputs.bulletDiameterM],
     ["mass_kg", p.resolvedInputs.bulletMassKg],
     ["bc", p.resolvedInputs.ballisticCoefficient],
+    ["bc_reference", p.bcReference || p.resolvedInputs.bcReference || "icao"],
     ["muzzle_velocity_mps", p.resolvedInputs.muzzleVelocityMps],
     ["max_range_m", p.resolvedInputs.maxRangeM],
     ["step_m", p.resolvedInputs.stepM],

@@ -120,6 +120,13 @@
           <label>Ballistic coefficient <input id="bc" type="number" step="any"></label>
           <p class="help">A BC is meaningless without G1 or G7. This calculator does not convert G1 to G7.</p>
           <p class="warn" data-warn="bc"></p>
+          <label>BC reference
+            <select id="bcReference">
+              <option value="icao" selected>ICAO</option>
+              <option value="asm">ASM / Metro</option>
+            </select>
+          </label>
+          <p class="help">ICAO is the default and matches the current engine. Choose ASM / Metro when a BC is published on Standard Metro / ASM, as some legacy or manufacturer G1 BCs are. The engine then converts that BC onto the ICAO basis.</p>
           <label>Muzzle velocity <span class="unit-suffix" data-unit="velocityUnit">ft/s</span> <input id="mv" type="number" step="any"></label>
           <p class="warn" data-warn="mv"></p>
         </fieldset>
@@ -293,7 +300,7 @@
 
       <details class="panel-details" id="elrPanel">
         <summary>Advanced physics (ELR)</summary>
-        <p class="help">Off by default. Default tables stay on the Engine 1.1.0 3DOF path. Turn a model on only when you have the extra inputs.</p>
+        <p class="help">Off by default. Default tables stay on the Engine 1.2.0 3DOF path. Turn a model on only when you have the extra inputs.</p>
         <label class="check"><input id="spinDriftEnabled" type="checkbox"> Include spin drift</label>
         <div class="truing-grid">
           <label>Barrel twist rate <input id="twistRate" type="number" step="any" value="10" placeholder="10 for 1:10"></label>

@@ -114,6 +114,19 @@ function losBasis(angleRad) {
   };
 }
 
+export function lineOfSightRangeM(state, shootingAngleRad, sightHeightM) {
+  const c = Math.cos(shootingAngleRad);
+  const s = Math.sin(shootingAngleRad);
+  return state.x * c + (state.y - sightHeightM) * s;
+}
+
+export function angularHoldRangeM(sample, ctx) {
+  if (ctx.distanceBasis === "horizontal") {
+    return lineOfSightRangeM(sample, ctx.shootingAngleRad, ctx.sightHeightM);
+  }
+  return sample.rangeM;
+}
+
 export function sampleAtRange(state, ctx, rangeM) {
   const basis = losBasis(ctx.shootingAngleRad);
   let along;
@@ -129,6 +142,7 @@ export function sampleAtRange(state, ctx, rangeM) {
     dropM: -heightAboveLos,
     lateralM: state.z,
     rangeM,
+    losRangeM: state.x * basis.ux + (state.y - ctx.sightHeightM) * basis.uy,
   };
 }
 
@@ -195,6 +209,7 @@ export function integratePath(ctx, launchAngleRad, maxSampleM, sampleRanges) {
         x: hit.x,
         y: hit.y,
         z: hit.z,
+        losRangeM: geom.losRangeM,
         mach: air.ok ? vel / air.speedOfSoundMps : vel / ctx.speedOfSoundMps,
       });
       nextIndex += 1;
@@ -215,6 +230,8 @@ export function integratePath(ctx, launchAngleRad, maxSampleM, sampleRanges) {
 export function solveZero(ctx, zeroRangeM) {
   // Industry-standard convention: solve the bore elevation on a level line of sight.
   // The inclined shot then rotates that zeroed bore by the shooting angle.
+  // Keep Coriolis in the zero solve when it is enabled so the confirmed zero and
+  // the trajectory table's zero row use the same physics.
   const levelCtx = { ...ctx, shootingAngleRad: 0 };
   let lo = ZERO_ANGLE_MIN_RAD;
   let hi = ZERO_ANGLE_MAX_RAD;
