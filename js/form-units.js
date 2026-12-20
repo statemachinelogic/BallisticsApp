@@ -51,6 +51,11 @@ export const NON_CALCULATION_INPUT_IDS = new Set([
   "windClock",
   "loadPreset",
   "clickValue",
+  "truingRange",
+  "truingDrop",
+  "truingDropUnit",
+  "truingSolveFor",
+  "compareSource",
 ]);
 
 export function isCalculationInput(id) {

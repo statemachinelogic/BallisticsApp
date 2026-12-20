@@ -12,8 +12,10 @@ const types = {
   ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".ico": "image/svg+xml",
   ".txt": "text/plain; charset=utf-8",
 };
 
@@ -22,6 +24,10 @@ const allowedRoots = [
   path.join(root, "css"),
   path.join(root, "js"),
   path.join(root, "engine"),
+  path.join(root, "icons"),
+  path.join(root, "sw.js"),
+  path.join(root, "manifest.webmanifest"),
+  path.join(root, "favicon.ico"),
 ];
 
 const csp = [
@@ -30,6 +36,8 @@ const csp = [
   "style-src 'self'",
   "img-src 'self' data: blob:",
   "connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com",
+  "worker-src 'self'",
+  "manifest-src 'self'",
   "font-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -51,6 +59,7 @@ const server = http.createServer((req, res) => {
   }
   let rel = pathname;
   if (rel === "/") rel = "/index.html";
+  if (rel === "/favicon.ico") rel = "/icons/favicon.svg";
   const file = path.normalize(path.join(root, rel));
   if (!file.startsWith(root) || !isAllowed(file)) {
     res.writeHead(file.startsWith(root) ? 404 : 403, { "Content-Type": "text/plain; charset=utf-8" });

@@ -20,11 +20,15 @@ export function loadInputs(storage) {
   if (!result.ok) return { ok: false, corrupt: true };
   if (result.value == null) return { ok: true, value: null };
   if (typeof result.value !== "object" || result.value.schema !== 1) return { ok: false, corrupt: true };
-  return { ok: true, value: result.value.form };
+  return { ok: true, value: result.value.form, truingProvenance: result.value.truingProvenance || null };
 }
 
-export function saveInputs(storage, form) {
-  storage.setItem(KEYS.inputs, JSON.stringify({ schema: 1, form }));
+export function saveInputs(storage, form, extras = {}) {
+  storage.setItem(KEYS.inputs, JSON.stringify({
+    schema: 1,
+    form,
+    truingProvenance: extras.truingProvenance || null,
+  }));
 }
 
 export function loadWeather(storage) {

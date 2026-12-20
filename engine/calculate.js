@@ -9,12 +9,12 @@ import {
   INTEGRATION_STEP_FIXED,
   INTEGRATION_STEP_S,
   MODEL_NAME,
-  OMISSION_STATEMENT,
   TABLE_ROW_CAP,
   MAX_SHOOTING_ANGLE_DEG,
 } from "./constants.js";
 import { resolveAtmosphere } from "./atmosphere.js";
 import { tableForModel } from "./drag-tables.js";
+import { litzSpinDriftM, omissionStatementFor, resolveElrOptions } from "./elr.js";
 import { integratePath, solveZero, windVector } from "./trajectory.js";
 import {
   dropToMil,
@@ -53,7 +53,7 @@ function estimatedRowCount(zeroRangeM, maxRangeM, stepM) {
   return rows;
 }
 
-function buildSampleRanges(zeroRangeM, maxRangeM, stepM) {
+function buildSampleRanges(zeroRangeM, maxRangeM, stepM, extraRanges = []) {
   const ranges = [];
   const nSteps = Math.floor((maxRangeM + 1e-12) / stepM);
   for (let i = 0; i <= nSteps; i += 1) {
@@ -65,6 +65,9 @@ function buildSampleRanges(zeroRangeM, maxRangeM, stepM) {
   }
   if (!ranges.some((r) => Math.abs(r - zeroRangeM) < RANGE_UNIQUE_TOL_M)) {
     ranges.push(zeroRangeM);
+  }
+  for (const extra of extraRanges) {
+    if (Number.isFinite(extra) && extra > 0 && extra <= maxRangeM + RANGE_UNIQUE_TOL_M) ranges.push(extra);
   }
   ranges.sort((a, b) => a - b);
   const unique = [];
@@ -126,7 +129,12 @@ export function calculateTrajectory(input) {
   if (!atmosphereResult.ok) return fail("atmosphere", atmosphereResult.error);
   const atmosphere = atmosphereResult.atmosphere;
 
-  const sampleRanges = buildSampleRanges(input.zeroRangeM, input.maxRangeM, input.stepM);
+  const elr = resolveElrOptions(input);
+  if (!elr.ok) return fail("invalid-input", elr.error);
+  const omissionStatement = omissionStatementFor(elr.spin, elr.coriolis);
+
+  const extraSampleRangesM = Array.isArray(input.extraSampleRangesM) ? input.extraSampleRangesM : [];
+  const sampleRanges = buildSampleRanges(input.zeroRangeM, input.maxRangeM, input.stepM, extraSampleRangesM);
   if (sampleRanges.length > TABLE_ROW_CAP) {
     return fail("row-cap", `The chosen step would create ${sampleRanges.length} rows, above the cap of ${TABLE_ROW_CAP}.`);
   }
@@ -151,6 +159,7 @@ export function calculateTrajectory(input) {
     distanceBasis,
     atmosphere,
     varyAtmosphereWithHeight: input.varyAtmosphereWithHeight !== false,
+    coriolis: elr.coriolis,
   };
 
   const muzzleMach = input.muzzleVelocityMps / atmosphere.speedOfSoundMps;
@@ -166,15 +175,18 @@ export function calculateTrajectory(input) {
   if (!path.ok) return fail("integration", path.error);
 
   const rows = path.samples.map((sample) => {
+    const spinDriftM = elr.spin ? litzSpinDriftM(elr.spin.sg, sample.timeS, elr.spin.twistDirection) : 0;
+    const lateralM = sample.lateralM + spinDriftM;
     const energyJ = 0.5 * input.bulletMassKg * sample.velocityMps ** 2;
     const elevation = angularUnit === "MIL"
       ? dropToMil(sample.dropM - zeroHeightM, sample.rangeM)
       : dropToMoa(sample.dropM - zeroHeightM, sample.rangeM);
-    const windHold = windSpeedMps === 0
+    const showLateral = windSpeedMps > 0 || Boolean(elr.spin) || Boolean(elr.coriolis);
+    const windHold = !showLateral
       ? null
       : (angularUnit === "MIL"
-        ? dropToMil(-sample.lateralM, sample.rangeM)
-        : dropToMoa(-sample.lateralM, sample.rangeM));
+        ? dropToMil(-lateralM, sample.rangeM)
+        : dropToMoa(-lateralM, sample.rangeM));
     return {
       rangeM: sample.rangeM,
       dropM: sample.dropM,
@@ -183,7 +195,8 @@ export function calculateTrajectory(input) {
       velocityMps: sample.velocityMps,
       energyJ,
       timeS: sample.timeS,
-      lateralM: sample.lateralM,
+      lateralM,
+      spinDriftM,
       mach: sample.mach,
       isZeroRow: Math.abs(sample.rangeM - input.zeroRangeM) < 1e-9,
     };
@@ -211,7 +224,9 @@ export function calculateTrajectory(input) {
       distanceBasis,
       shootingAngleDeg,
       headwindIncluded: true,
-      omissionStatement: OMISSION_STATEMENT,
+      omissionStatement,
+      spinDrift: elr.spin,
+      coriolis: elr.coriolis,
       estimateStatement: ESTIMATE_STATEMENT,
       energyStatement: ENERGY_STATEMENT,
       headwindStatement: HEADWIND_STATEMENT,
@@ -271,8 +286,12 @@ export function calculateTrajectory(input) {
         defaultsUsed,
         displayUnits: input.displayUnits || {},
         headwindIncluded: true,
-        omissionStatement: OMISSION_STATEMENT,
+        omissionStatement,
         estimateStatement: ESTIMATE_STATEMENT,
+        spinDriftEnabled: Boolean(elr.spin),
+        coriolisEnabled: Boolean(elr.coriolis),
+        spinDrift: elr.spin,
+        coriolis: elr.coriolis,
       },
     },
   };

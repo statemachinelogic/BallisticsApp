@@ -21,7 +21,7 @@ function formatTick(tick) {
   return Number(value).toFixed(Math.abs(value) >= 10 ? 0 : 1);
 }
 
-function panel({ x, yOf, left, right, top, bottom, ticks, color, points, title, rangeUnit, maxRange, zeroY }) {
+function panel({ x, yOf, left, right, top, bottom, ticks, color, points, title, rangeUnit, maxRange, zeroY, overlay }) {
   const yTicks = ticks.map((tick) => {
     const yy = yOf(tick);
     return `<line x1="${left}" y1="${yy}" x2="${right}" y2="${yy}" stroke="#eceae4"></line>
@@ -44,6 +44,7 @@ function panel({ x, yOf, left, right, top, bottom, ticks, color, points, title, 
     ${zeroLine}
     ${xTicks}
     <polyline fill="none" stroke="${color}" stroke-width="2.2" points="${polyline(points)}"></polyline>
+    ${overlay ? `<polyline fill="none" stroke="${overlay.color}" stroke-width="2.2" stroke-dasharray="${overlay.dash || "6 4"}" points="${polyline(overlay.points)}"></polyline>` : ""}
     <text x="${(left + right) / 2}" y="${bottom + 30}" text-anchor="middle" font-size="11" fill="#444">Range (${rangeUnit})</text>
   `;
 }
@@ -52,9 +53,10 @@ export function trajectoryChartSvg(rows, options = {}) {
   const width = 640;
   const dropUnit = options.dropUnit || "in";
   const rangeUnit = options.rangeUnit || "yd";
-  const maxRange = Math.max(...rows.map((row) => row.range), 1);
-  const drops = rows.map((row) => chartDrop(row.drop));
-  const drifts = rows.map((row) => row.wind || 0);
+  const compareRows = Array.isArray(options.compareRows) ? options.compareRows : [];
+  const maxRange = Math.max(...rows.map((row) => row.range), ...compareRows.map((row) => row.range), 1);
+  const drops = [...rows, ...compareRows].map((row) => chartDrop(row.drop));
+  const drifts = [...rows, ...compareRows].map((row) => row.wind || 0);
   const dropMinRaw = Math.min(0, ...drops);
   const dropMaxRaw = Math.max(0, ...drops);
   // Scale the above-LOS rise and below-LOS drop independently so a small
@@ -87,7 +89,17 @@ export function trajectoryChartSvg(rows, options = {}) {
     return dropTop + riseFrac * panelH + (drop / (dropMax || 1)) * (1 - riseFrac) * panelH;
   };
   const dropPts = rows.map((row) => ({ x: x(row.range), y: yDrop(chartDrop(row.drop)) }));
+  const compareDropPts = compareRows.map((row) => ({ x: x(row.range), y: yDrop(chartDrop(row.drop)) }));
   const dropTicks = dropMin < 0 ? [dropMin, 0, dropMax / 2, dropMax] : [0, dropMax / 2, dropMax];
+  const legend = compareRows.length
+    ? `<g class="chart-legend">
+        <line x1="${left}" y1="${height - 10}" x2="${left + 22}" y2="${height - 10}" stroke="#1f4e79" stroke-width="2.2"></line>
+        <text x="${left + 26}" y="${height - 6}" font-size="11" fill="#1f4e79">${options.primaryLabel || "Load A"}</text>
+        <line x1="${left + 120}" y1="${height - 10}" x2="${left + 142}" y2="${height - 10}" stroke="#0f766e" stroke-width="2.2" stroke-dasharray="6 4"></line>
+        <text x="${left + 146}" y="${height - 6}" font-size="11" fill="#0f766e">${options.compareLabel || "Load B"}</text>
+      </g>`
+    : "";
+  const chartHeight = compareRows.length ? height + 18 : height;
 
   let windMarkup = "";
   if (hasWind) {
@@ -96,6 +108,7 @@ export function trajectoryChartSvg(rows, options = {}) {
     // Physical drift: engine +z / +lateralM is right.
     const yWind = (wind) => windTop + ((windMax - wind) / (2 * windMax)) * panelH;
     const windPts = rows.map((row) => ({ x: x(row.range), y: yWind(row.wind || 0) }));
+    const compareWindPts = compareRows.map((row) => ({ x: x(row.range), y: yWind(row.wind || 0) }));
     windMarkup = panel({
       x,
       yOf: yWind,
@@ -110,11 +123,12 @@ export function trajectoryChartSvg(rows, options = {}) {
       rangeUnit,
       maxRange,
       zeroY: yWind(0),
+      overlay: compareRows.length ? { color: "#9a3412", dash: "6 4", points: compareWindPts } : null,
     });
   }
 
-  return `<svg class="traj-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Trajectory drop and windage chart">
-    <rect x="0" y="0" width="${width}" height="${height}" fill="#fff"></rect>
+  return `<svg class="traj-chart" viewBox="0 0 ${width} ${chartHeight}" role="img" aria-label="Trajectory drop and windage chart">
+    <rect x="0" y="0" width="${width}" height="${chartHeight}" fill="#fff"></rect>
     ${panel({
       x,
       yOf: yDrop,
@@ -129,7 +143,9 @@ export function trajectoryChartSvg(rows, options = {}) {
       rangeUnit,
       maxRange,
       zeroY: yDrop(0),
+      overlay: compareRows.length ? { color: "#0f766e", dash: "6 4", points: compareDropPts } : null,
     })}
     ${windMarkup}
+    ${legend}
   </svg>`;
 }

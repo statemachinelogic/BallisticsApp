@@ -8,7 +8,7 @@ SI: metres, metres per second, kilograms, pascals, kelvin, seconds. Display unit
 
 ## Model
 
-3DOF point-mass. Gravity `9.80665 m/s²`. Drag acts opposite the velocity relative to the air. Headwind, tailwind, and crosswind are included. Spin drift and Coriolis are not included.
+3DOF point-mass. Gravity `9.80665 m/s²`. Drag acts opposite the velocity relative to the air. Headwind, tailwind, and crosswind are included. Spin drift and Coriolis stay off unless the optional ELR inputs enable them. Default Engine 1.1.0 numbers are unchanged when those toggles are off.
 
 Integration is classic RK4 with a fixed step of `0.0005 s`. Inclined fire is integrated; no cosine shortcut is applied. The zero is solved on a level line of sight. An inclined shot then rotates that zeroed bore by the shooting angle. Atmosphere density and speed of sound follow ICAO lapse with height along the trajectory, starting from the firing-point atmosphere.
 
@@ -24,6 +24,10 @@ Named formulas are in `docs/build-decisions.md`. ICAO standard mode is 15 °C, 1
 
 ## Outputs
 
-A successful result includes zero confirmation, the range table with the zero row, derived atmosphere, provenance, the calculated-estimate statement, and the statement that spin drift and Coriolis are not included.
+A successful result includes zero confirmation, the range table with the zero row, derived atmosphere, provenance, the calculated-estimate statement, and an omission statement. With ELR off, that statement is that spin drift and Coriolis are not included.
+
+## Optional ELR physics
+
+Spin drift uses Miller gyroscopic stability and the Litz drift approximation. Coriolis integrates `-2 Ω × v` and includes the vertical Eötvös term. Formulas are recorded in `docs/build-decisions.md`. Truing solves muzzle velocity or BC by bisection against this same engine.
 
 A failed zero solve, failed integration, or uncovered Mach range returns an error and no table.

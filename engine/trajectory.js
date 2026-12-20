@@ -7,6 +7,7 @@ import {
 } from "./constants.js";
 import { atmosphereAtHeight } from "./atmosphere.js";
 import { interpolateCd } from "./drag-tables.js";
+import { coriolisAcceleration } from "./elr.js";
 
 function hypot3(x, y, z) {
   return Math.sqrt(x * x + y * y + z * z);
@@ -48,14 +49,23 @@ function derivatives(state, ctx) {
   }
   const cd = ctx.formFactor * lookup.cd;
   const drag = (0.5 * air.densityKgM3 * speed * cd * ctx.areaM2) / ctx.massKg;
+  let dvx = -drag * vrx;
+  let dvy = -drag * vry - GRAVITY_MPS2;
+  let dvz = -drag * vrz;
+  if (ctx.coriolis?.enabled) {
+    const acc = coriolisAcceleration(state, ctx.coriolis.latitudeDeg, ctx.coriolis.azimuthDeg);
+    dvx += acc.ax;
+    dvy += acc.ay;
+    dvz += acc.az;
+  }
   return {
     ok: true,
     dx: state.vx,
     dy: state.vy,
     dz: state.vz,
-    dvx: -drag * vrx,
-    dvy: -drag * vry - GRAVITY_MPS2,
-    dvz: -drag * vrz,
+    dvx,
+    dvy,
+    dvz,
     mach,
   };
 }

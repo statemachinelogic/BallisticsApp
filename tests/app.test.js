@@ -194,4 +194,5 @@ test("csv formula prefixes and html escaping", () => {
   assert.equal(isCalculationInput("omitCoordinates"), false);
   assert.equal(isCalculationInput("profileName"), false);
   assert.equal(isCalculationInput("clickValue"), false);
+  assert.equal(isCalculationInput("twistUnit"), true);
 });

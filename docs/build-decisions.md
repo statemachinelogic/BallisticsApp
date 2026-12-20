@@ -133,8 +133,17 @@ Display rounding is a UI choice. Stored and exported values keep full engine pre
 
 ## Headwind
 
-Headwind and tailwind are included in engine version 1.0.0. Every result and export says that headwind and tailwind are included, and that spin drift and Coriolis are not included.
+Headwind and tailwind are included in engine version 1.0.0. Every default result and export says that headwind and tailwind are included, and that spin drift and Coriolis are not included.
+
+## Optional ELR physics
+
+These models are off by default so Engine 1.1.0 golden and reference numbers stay the same.
+
+- Miller stability: `Sg = 30 m / (t² d³ l (1 + l²))`, then `Sg × (V/2800 fps)^(1/3)`. Mass is grains, diameter and length are inches, twist `t` is calibers per turn, and `l` is length in calibers. If bullet length is omitted, it is estimated from caliber and weight.
+- Litz spin drift: `drift_in = 1.25 (Sg + 1.2) TOF^1.83`. Right-hand twist is positive / right. The drift is added to lateral displacement after integration and is included in the windage hold.
+- Coriolis: `a = -2 Ω × v` with `Ω = 7.2921159e-5 rad/s`, evaluated in East-North-Up and rotated into the shooter frame using latitude and azimuth. Horizontal deflection uses `+ Right / − Left`. The vertical Eötvös term makes an eastbound shot slightly high and a westbound shot slightly low.
+- Truing brackets muzzle velocity or BC and bisects against the same 3DOF RK4 engine until calculated drop matches the observed drop. An observation outside the drop at the search limits is refused.
 
 ## Out of this build
 
-iOS, spin drift, Coriolis, custom drag tables, accounts, public GitHub publish, and public-domain hosting.
+iOS, custom drag tables, accounts, public GitHub publish, and public-domain hosting.

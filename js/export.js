@@ -1,4 +1,25 @@
 import { ESTIMATE_STATEMENT, OMISSION_STATEMENT, ENERGY_STATEMENT, HEADWIND_STATEMENT } from "../engine/constants.js";
+import { formatCoordinates } from "./weather.js";
+
+export function omissionForExport(result) {
+  return result?.omissionStatement || OMISSION_STATEMENT;
+}
+
+export function resultHasLateralHold(result) {
+  const wind = Number(result?.provenance?.resolvedInputs?.windSpeedMps) > 0;
+  return wind || Boolean(result?.spinDrift) || Boolean(result?.coriolis)
+    || Boolean(result?.provenance?.spinDriftEnabled) || Boolean(result?.provenance?.coriolisEnabled);
+}
+
+export function lateralHoldExportLabel(result) {
+  const wind = Number(result?.provenance?.resolvedInputs?.windSpeedMps) > 0;
+  const spin = Boolean(result?.spinDrift) || Boolean(result?.provenance?.spinDriftEnabled);
+  const coriolis = Boolean(result?.coriolis) || Boolean(result?.provenance?.coriolisEnabled);
+  if (wind && (spin || coriolis)) return "lateral";
+  if (!wind && spin && !coriolis) return "spin_drift";
+  if (!wind && (spin || coriolis)) return "lateral";
+  return "wind";
+}
 
 function csvEscape(value) {
   let text = value == null ? "" : String(value);
@@ -15,7 +36,7 @@ export function locationForExport(result, options) {
   const place = weather.placeName || "";
   if (options.omitCoordinates) return { place, coordinates: "" };
   if (weather.latitude == null) return { place, coordinates: "" };
-  return { place, coordinates: `${weather.latitude}, ${weather.longitude}` };
+  return { place, coordinates: formatCoordinates(weather.latitude, weather.longitude) };
 }
 
 export function exportHeaderLines(result, options = {}) {
@@ -24,7 +45,7 @@ export function exportHeaderLines(result, options = {}) {
   const a = result.atmosphere;
   return [
     ["statement", ESTIMATE_STATEMENT],
-    ["omission", OMISSION_STATEMENT],
+    ["omission", omissionForExport(result)],
     ["energy", ENERGY_STATEMENT],
     ["headwind", HEADWIND_STATEMENT],
     ["engine_version", result.engineVersion],
@@ -71,6 +92,7 @@ export function exportHeaderLines(result, options = {}) {
     ["weather_coordinates", loc.coordinates],
     ["weather_fetch_time", result.weather?.fetchedAtIso || ""],
     ["display_units", JSON.stringify(p.displayUnits || {})],
+    ["truing", result.truingProvenance || ""],
   ];
 }
 
@@ -80,13 +102,14 @@ export function buildCsv(result, displayRows, options = {}) {
     lines.push(`${csvEscape(key)},${csvEscape(value)}`);
   }
   lines.push("");
-  const wind = result.provenance.resolvedInputs.windSpeedMps > 0;
+  const lateral = resultHasLateralHold(result);
+  const lateralLabel = lateralHoldExportLabel(result);
   const headers = [
     `range_${result.displayUnits.distanceUnit}`,
     `drop_${result.displayUnits.dropUnit}`,
     `come_up_${result.angularUnit}`,
     `elev_clicks`,
-    ...(wind ? [`wind_hold_${result.angularUnit}`, "wind_clicks"] : []),
+    ...(lateral ? [`${lateralLabel}_hold_${result.angularUnit}`, `${lateralLabel}_clicks`] : []),
     `velocity_${result.displayUnits.velocityUnit}`,
     `energy_${result.displayUnits.energyUnit}`,
     "time_of_flight_s",
@@ -95,7 +118,7 @@ export function buildCsv(result, displayRows, options = {}) {
   lines.push(headers.join(","));
   for (const row of displayRows) {
     const cols = [row.range, row.drop, row.elevation, row.elevationClicks || ""];
-    if (wind) cols.push(row.windHold, row.windClicks || "");
+    if (lateral) cols.push(row.windHold, row.windClicks || "");
     cols.push(row.velocity, row.energy, row.timeS, row.isZeroRow ? "zero" : "");
     lines.push(cols.map(csvEscape).join(","));
   }
@@ -134,28 +157,30 @@ function pdfEscape(text) {
 
 export function buildPdf(result, displayRows, options = {}) {
   const header = exportHeaderLines(result, options);
-  const wind = result.provenance.resolvedInputs.windSpeedMps > 0;
+  const lateral = resultHasLateralHold(result);
+  const lateralLabel = lateralHoldExportLabel(result);
   const du = result.displayUnits?.distanceUnit || "";
   const dropU = result.displayUnits?.dropUnit || "";
   const vu = result.displayUnits?.velocityUnit || "";
   const eu = result.displayUnits?.energyUnit || "";
+  const holdTitle = lateralLabel === "spin_drift" ? "SpinDrift" : lateralLabel === "lateral" ? "Lateral" : "Wind";
   const lines = [
     "Trajectory calculator range card",
     ESTIMATE_STATEMENT,
-    OMISSION_STATEMENT,
+    omissionForExport(result),
     ENERGY_STATEMENT,
     HEADWIND_STATEMENT,
     "",
     ...header.map(([k, v]) => `${k}: ${v}`),
     "",
-    wind
-      ? `Range(${du}) Drop(${dropU}) Come-up(${result.angularUnit}) ElevClicks Wind(${result.angularUnit}) WindClicks Vel(${vu}) Energy(${eu}) TOF(s)`
+    lateral
+      ? `Range(${du}) Drop(${dropU}) Come-up(${result.angularUnit}) ElevClicks ${holdTitle}(${result.angularUnit}) ${holdTitle}Clicks Vel(${vu}) Energy(${eu}) TOF(s)`
       : `Range(${du}) Drop(${dropU}) Come-up(${result.angularUnit}) ElevClicks Vel(${vu}) Energy(${eu}) TOF(s)`,
   ];
   for (const row of displayRows) {
     const mark = row.isZeroRow ? (row.zeroLabel ? ` ${row.zeroLabel}` : " ZERO") : "";
     lines.push(
-      wind
+      lateral
         ? `${row.range}  ${row.drop}  ${row.elevation}  ${row.elevationClicks || ""}  ${row.windHold}  ${row.windClicks || ""}  ${row.velocity}  ${row.energy}  ${row.timeS}${mark}`
         : `${row.range}  ${row.drop}  ${row.elevation}  ${row.elevationClicks || ""}  ${row.velocity}  ${row.energy}  ${row.timeS}${mark}`,
     );
@@ -289,13 +314,14 @@ function sheetXml(rows) {
 
 export function buildXlsx(result, displayRows, options = {}) {
   const header = exportHeaderLines(result, options);
-  const wind = result.provenance.resolvedInputs.windSpeedMps > 0;
+  const lateral = resultHasLateralHold(result);
+  const lateralLabel = lateralHoldExportLabel(result);
   const table = [[
     `range_${result.displayUnits.distanceUnit}`,
     `drop_${result.displayUnits.dropUnit}`,
     `come_up_${result.angularUnit}`,
     "elev_clicks",
-    ...(wind ? [`wind_hold_${result.angularUnit}`, "wind_clicks"] : []),
+    ...(lateral ? [`${lateralLabel}_hold_${result.angularUnit}`, `${lateralLabel}_clicks`] : []),
     `velocity_${result.displayUnits.velocityUnit}`,
     `energy_${result.displayUnits.energyUnit}`,
     "time_of_flight_s",
@@ -303,7 +329,7 @@ export function buildXlsx(result, displayRows, options = {}) {
   ]];
   for (const row of displayRows) {
     const cols = [row.range, row.drop, row.elevation, row.elevationClicks || ""];
-    if (wind) cols.push(row.windHold, row.windClicks || "");
+    if (lateral) cols.push(row.windHold, row.windClicks || "");
     cols.push(row.velocity, row.energy, row.timeS, row.isZeroRow ? "zero" : "");
     table.push(cols);
   }

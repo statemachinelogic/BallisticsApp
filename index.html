@@ -3,14 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="theme-color" content="#1f4e79">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Trajectory calculator</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
   <header class="banner">
     <h1>Trajectory calculator</h1>
-    <p class="disclaimer">This is a trajectory calculator, not a firing solution. Displayed numbers are calculated estimates. Spin drift and Coriolis are not included.</p>
+    <p class="disclaimer" id="headerDisclaimer">This is a trajectory calculator, not a firing solution. Displayed numbers are calculated estimates. Spin drift and Coriolis are not included unless Advanced physics (ELR) is turned on.</p>
   </header>
 
   <main>
@@ -66,7 +71,7 @@
         </select>
       </div>
 
-      <div class="grid">
+      <div class="grid load-row">
         <fieldset>
           <legend>Rifle, sight, and zero</legend>
           <label>Rifle or barrel name <input id="rifleName" type="text" maxlength="80"></label>
@@ -118,59 +123,81 @@
           <label>Muzzle velocity <span class="unit-suffix" data-unit="velocityUnit">ft/s</span> <input id="mv" type="number" step="any"></label>
           <p class="warn" data-warn="mv"></p>
         </fieldset>
+      </div>
 
+      <div class="shot-row">
         <fieldset>
           <legend>Shot and table</legend>
-          <label>Maximum range <span class="unit-suffix" data-unit="distanceUnit">yd</span> <input id="maxRange" type="number" step="any" value="500"></label>
-          <p class="warn" data-warn="maxRange"></p>
-          <label>Step size <span class="unit-suffix" data-unit="distanceUnit">yd</span> <input id="step" type="number" step="any" value="25"></label>
-          <div class="shortcuts">
-            <button type="button" data-step="10">10</button>
-            <button type="button" data-step="25">25</button>
-            <button type="button" data-step="50">50</button>
-            <button type="button" data-step="100">100</button>
+          <div class="shot-grid">
+            <div>
+              <label>Maximum range <span class="unit-suffix" data-unit="distanceUnit">yd</span> <input id="maxRange" type="number" step="any" value="500"></label>
+              <p class="warn" data-warn="maxRange"></p>
+            </div>
+            <div>
+              <label>Step size <span class="unit-suffix" data-unit="distanceUnit">yd</span> <input id="step" type="number" step="any" value="25"></label>
+              <div class="shortcuts">
+                <button type="button" data-step="10">10</button>
+                <button type="button" data-step="25">25</button>
+                <button type="button" data-step="50">50</button>
+                <button type="button" data-step="100">100</button>
+              </div>
+              <p class="warn" data-warn="step"></p>
+            </div>
+            <div>
+              <label>Shooting angle, degrees <input id="shootingAngle" type="number" step="any" value="0"></label>
+              <p class="warn" data-warn="shootingAngle"></p>
+            </div>
+            <div>
+              <label>Range basis
+                <select id="distanceBasis">
+                  <option value="los">Line-of-sight range</option>
+                  <option value="horizontal">Horizontal range</option>
+                </select>
+              </label>
+            </div>
           </div>
-          <p class="warn" data-warn="step"></p>
-          <label>Shooting angle, degrees <input id="shootingAngle" type="number" step="any" value="0"></label>
           <p class="help">Zero is solved on level ground. An inclined shot rotates that zeroed bore by the shooting angle.</p>
-          <p class="warn" data-warn="shootingAngle"></p>
-          <label>Range basis
-            <select id="distanceBasis">
-              <option value="los">Line-of-sight range</option>
-              <option value="horizontal">Horizontal range</option>
-            </select>
-          </label>
         </fieldset>
 
         <fieldset>
           <legend>Wind</legend>
-          <label>Wind speed <span class="unit-suffix" data-unit="windUnit">mph</span> <input id="windSpeed" type="number" step="any" value="0"></label>
-          <p class="warn" data-warn="windSpeed"></p>
-          <label>Wind clock
-            <select id="windClock">
-              <option value="">Set from clock</option>
-              <option value="12">12 o'clock · headwind · 0°</option>
-              <option value="1">1 o'clock · 30°</option>
-              <option value="2">2 o'clock · 60°</option>
-              <option value="3">3 o'clock · from right · 90°</option>
-              <option value="4">4 o'clock · 120°</option>
-              <option value="5">5 o'clock · 150°</option>
-              <option value="6">6 o'clock · tailwind · 180°</option>
-              <option value="7">7 o'clock · 210°</option>
-              <option value="8">8 o'clock · 240°</option>
-              <option value="9">9 o'clock · from left · 270°</option>
-              <option value="10">10 o'clock · 300°</option>
-              <option value="11">11 o'clock · 330°</option>
-            </select>
-          </label>
-          <label>Direction relative to the line of fire, degrees
-            <input id="windDirection" type="number" step="any" placeholder="0 headwind, 90 from right, 180 tailwind, 270 from left">
-          </label>
+          <div class="wind-grid">
+            <div>
+              <label>Wind speed <span class="unit-suffix" data-unit="windUnit">mph</span> <input id="windSpeed" type="number" step="any" value="0"></label>
+              <p class="warn" data-warn="windSpeed"></p>
+            </div>
+            <div>
+              <label>Wind clock
+                <select id="windClock">
+                  <option value="">Set from clock</option>
+                  <option value="12">12 o'clock · headwind · 0°</option>
+                  <option value="1">1 o'clock · 30°</option>
+                  <option value="2">2 o'clock · 60°</option>
+                  <option value="3">3 o'clock · from right · 90°</option>
+                  <option value="4">4 o'clock · 120°</option>
+                  <option value="5">5 o'clock · 150°</option>
+                  <option value="6">6 o'clock · tailwind · 180°</option>
+                  <option value="7">7 o'clock · 210°</option>
+                  <option value="8">8 o'clock · 240°</option>
+                  <option value="9">9 o'clock · from left · 270°</option>
+                  <option value="10">10 o'clock · 300°</option>
+                  <option value="11">11 o'clock · 330°</option>
+                </select>
+              </label>
+            </div>
+            <div class="span-2">
+              <label>Direction relative to the line of fire, degrees
+                <input id="windDirection" type="number" step="any" placeholder="0 headwind, 90 from right, 180 tailwind, 270 from left">
+              </label>
+              <p class="warn" data-warn="windDirection"></p>
+            </div>
+          </div>
           <p class="help">0° / 12 o’clock is a headwind. 90° / 3 o’clock is wind from the right. Weather-vane direction is not a confirmed shooting wind. Headwind and tailwind are included.</p>
-          <p class="warn" data-warn="windDirection"></p>
         </fieldset>
+      </div>
 
-        <fieldset>
+      <div class="weather-row">
+        <fieldset class="atmosphere-card">
           <legend>Atmosphere</legend>
           <label>Atmosphere mode
             <select id="atmosphereMode">
@@ -180,45 +207,119 @@
             </select>
           </label>
           <p id="icaoNote" class="help">ICAO standard is 15 °C, 1013.25 hPa, dry air. It is a standard atmosphere, not current conditions. Humidity default is 0%.</p>
-          <label>Temperature <span class="unit-suffix" data-unit="tempUnit">°F</span> <input id="temperature" type="number" step="any" value="59"></label>
-          <p class="warn" data-warn="temperature"></p>
-          <label>Pressure <span class="unit-suffix" data-unit="pressureUnit">inHg</span> <input id="pressure" type="number" step="any" value="29.92"></label>
-          <label>Pressure type
-            <select id="pressureType">
-              <option value="station">Station pressure</option>
-              <option value="sea-level">Sea-level pressure</option>
-            </select>
-          </label>
+          <div class="atmosphere-grid">
+            <div>
+              <label>Temperature <span class="unit-suffix" data-unit="tempUnit">°F</span> <input id="temperature" type="number" step="any" value="59"></label>
+              <p class="warn" data-warn="temperature"></p>
+            </div>
+            <div>
+              <label>Pressure <span class="unit-suffix" data-unit="pressureUnit">inHg</span> <input id="pressure" type="number" step="any" value="29.92"></label>
+              <p class="warn" data-warn="pressure"></p>
+            </div>
+            <div>
+              <label>Pressure type
+                <select id="pressureType">
+                  <option value="station">Station pressure</option>
+                  <option value="sea-level">Sea-level pressure</option>
+                </select>
+              </label>
+            </div>
+            <div>
+              <label>Humidity, percent <input id="humidity" type="number" step="any" value="50"></label>
+              <p id="manualHumidityNote" class="help">Manual mode uses 50% humidity if the field is left at 50 or cleared. The result marks that default.</p>
+            </div>
+            <div class="span-2">
+              <label>Altitude <span class="unit-suffix" data-unit="altitudeUnit">ft</span> <input id="altitude" type="number" step="any" value="0"></label>
+              <p class="warn" data-warn="altitude"></p>
+            </div>
+          </div>
           <p class="help">Station pressure is the absolute pressure at the firing point. If you enter station pressure, altitude is not applied again.</p>
-          <p class="warn" data-warn="pressure"></p>
-          <label>Humidity, percent <input id="humidity" type="number" step="any" value="50"></label>
-          <p class="help">Manual mode uses 50% humidity if the field is left at 50 or cleared. The result marks that default.</p>
-          <label>Altitude <span class="unit-suffix" data-unit="altitudeUnit">ft</span> <input id="altitude" type="number" step="any" value="0"></label>
-          <p class="warn" data-warn="altitude"></p>
           <p class="help">Density altitude is computed from the resolved atmosphere. It is not an input. Air density follows ICAO lapse with height along the trajectory.</p>
+          <button type="button" id="fillLocalWeather">Fill local weather</button>
+          <p id="localWeatherStatus" class="help" role="status">Optional. Uses device location only when you click. Fields stay editable after a fill.</p>
+        </fieldset>
+
+        <fieldset class="location-card">
+          <legend>Location &amp; Weather</legend>
+          <p class="help">Search a place or enter coordinates. The place is shown before any fetch. Device location is used only if you ask. Fetched weather is a starting point and must be confirmed or edited. Weather wind is not a confirmed shooting wind.</p>
+          <label>Place name <input id="placeQuery" type="text"></label>
+          <button type="button" id="searchPlace">Search place</button>
+          <button type="button" id="useDeviceLocation">Use my location</button>
+          <div id="placeResults"></div>
+          <p id="selectedPlace">No place selected.</p>
+          <div class="location-grid">
+            <label>Latitude <input id="latitude" type="number" step="any"></label>
+            <label>Longitude <input id="longitude" type="number" step="any"></label>
+          </div>
+          <button type="button" id="fetchWeather">Fetch current weather</button>
+          <p id="weatherFetchError" class="status-error" role="status" hidden></p>
+          <p id="weatherStatus" class="help"></p>
+          <div id="fetchedBox" hidden>
+            <p id="weatherWindNote"></p>
+            <label><input id="weatherConfirm" type="checkbox"> I confirm or have edited the atmosphere fields, and I have set wind relative to the shot if I am using wind.</label>
+            <label><input id="staleAccept" type="checkbox"> I accept cached weather older than 60 minutes.</label>
+          </div>
+          <p class="warn" data-warn="weatherConfirm"></p>
+          <div id="recentPlaces"></div>
         </fieldset>
       </div>
 
-      <fieldset>
-        <legend>Location weather</legend>
-        <p class="help">Search a place or enter coordinates. The place is shown before any fetch. Device location is used only if you ask. Fetched weather is a starting point and must be confirmed or edited. Weather wind is not a confirmed shooting wind.</p>
-        <label>Place name <input id="placeQuery" type="text"></label>
-        <button type="button" id="searchPlace">Search place</button>
-        <button type="button" id="useDeviceLocation">Use my location</button>
-        <div id="placeResults"></div>
-        <p id="selectedPlace">No place selected.</p>
-        <label>Latitude <input id="latitude" type="number" step="any"></label>
-        <label>Longitude <input id="longitude" type="number" step="any"></label>
-        <button type="button" id="fetchWeather">Fetch current weather</button>
-        <p id="weatherStatus" class="help"></p>
-        <div id="fetchedBox" hidden>
-          <p id="weatherWindNote"></p>
-          <label><input id="weatherConfirm" type="checkbox"> I confirm or have edited the atmosphere fields, and I have set wind relative to the shot if I am using wind.</label>
-          <label><input id="staleAccept" type="checkbox"> I accept cached weather older than 60 minutes.</label>
+      <details class="panel-details" id="truingPanel">
+        <summary>Truing: muzzle velocity or BC</summary>
+        <p class="help">Enter an observed range and the actual drop you saw for the current load and atmosphere. The solver matches that drop with the existing 3DOF engine. Positive drop is below the line of sight; a positive angular value is come-up.</p>
+        <div class="truing-grid">
+          <label>Observed range <span class="unit-suffix" data-unit="distanceUnit">yd</span> <input id="truingRange" type="number" step="any"></label>
+          <label>Observed drop <span class="unit-suffix" id="truingDropUnitLabel">in</span> <input id="truingDrop" type="number" step="any"></label>
+          <label>Drop unit
+            <select id="truingDropUnit">
+              <option value="linear">Linear drop (active drop unit)</option>
+              <option value="angular">Angular hold (active MOA/MIL)</option>
+            </select>
+          </label>
+          <label>Solve for
+            <select id="truingSolveFor">
+              <option value="mv">True muzzle velocity</option>
+              <option value="bc">True BC</option>
+            </select>
+          </label>
         </div>
-        <p class="warn" data-warn="weatherConfirm"></p>
-        <div id="recentPlaces"></div>
-      </fieldset>
+        <button type="button" id="runTruing">Solve truing</button>
+        <p id="truingStatus" class="help" role="status"></p>
+        <div id="truingResult" hidden>
+          <p id="truingSummary"></p>
+          <button type="button" id="applyTruing">Apply to load</button>
+        </div>
+      </details>
+
+      <details class="panel-details" id="elrPanel">
+        <summary>Advanced physics (ELR)</summary>
+        <p class="help">Off by default. Default tables stay on the Engine 1.1.0 3DOF path. Turn a model on only when you have the extra inputs.</p>
+        <label class="check"><input id="spinDriftEnabled" type="checkbox"> Include spin drift</label>
+        <div class="truing-grid">
+          <label>Barrel twist rate <input id="twistRate" type="number" step="any" value="10" placeholder="10 for 1:10"></label>
+          <label>Twist unit
+            <select id="twistUnit">
+              <option value="in">inches per turn</option>
+              <option value="mm">millimetres per turn</option>
+            </select>
+          </label>
+          <label>Twist direction
+            <select id="twistDirection">
+              <option value="right">Right-hand</option>
+              <option value="left">Left-hand</option>
+            </select>
+          </label>
+          <label>Bullet length <span class="unit-suffix" data-unit="caliberUnit">in</span> <input id="bulletLength" type="number" step="any" placeholder="optional"></label>
+        </div>
+        <p class="help">If bullet length is blank, a length is estimated from caliber and weight. Right-hand twist drifts right.</p>
+        <label class="check"><input id="coriolisEnabled" type="checkbox"> Include Coriolis and Eötvös</label>
+        <div class="truing-grid">
+          <label>Shooter latitude, degrees <input id="shooterLatitude" type="number" step="any" placeholder="-90 to 90"></label>
+          <label>Shooting azimuth, degrees <input id="shootingAzimuth" type="number" step="any" placeholder="0 north, 90 east"></label>
+        </div>
+        <p class="help">Azimuth is compass direction of fire: 0° north, 90° east. Northern Hemisphere shots deflect right. An eastbound shot is slightly high; a westbound shot is slightly low.</p>
+        <p class="warn" data-warn="elr"></p>
+      </details>
 
       <fieldset>
         <legend>Saved profiles</legend>
@@ -241,7 +342,26 @@
 
     <section class="panel" id="results-panel" hidden>
       <h2>Results</h2>
+      <div class="compare-bar">
+        <button type="button" id="pinLoadA">Pin as Load A (Baseline)</button>
+        <label>Compare Load B from
+          <select id="compareSource">
+            <option value="current">Current calculated load</option>
+            <option value="22lr">.22 LR 40 gr Standard Velocity</option>
+            <option value="223-77">.223 Rem 77 gr SMK</option>
+            <option value="308-175">.308 Win 175 gr SMK</option>
+            <option value="65cm-140">6.5 Creedmoor 140 gr ELD-M</option>
+            <option value="300blk-220">.300 BLK 220 gr Subsonic</option>
+            <option value="338-300">.338 Lapua Mag 300 gr Hybrid</option>
+            <option value="profile">Selected saved profile</option>
+          </select>
+        </label>
+        <button type="button" id="runCompare">Overlay Load B</button>
+        <button type="button" id="clearCompare">Clear comparison</button>
+        <p id="compareStatus" class="help"></p>
+      </div>
       <div id="resultCard"></div>
+      <div id="compareCard" hidden></div>
     </section>
 
     <section class="panel" id="export-panel" hidden>
@@ -255,13 +375,16 @@
         <button type="button" id="exportXlsx">Export Excel</button>
         <button type="button" id="exportImage">Export image</button>
         <button type="button" id="printCard">Print range card</button>
+        <button type="button" id="exportPocket">Export pocket DOPE</button>
+        <button type="button" id="printPocket">Print pocket DOPE</button>
       </div>
       <p id="exportStatus" class="help"></p>
+      <div id="pocketPreview" hidden></div>
     </section>
 
     <section class="panel privacy">
       <h2>Privacy</h2>
-      <p>Rifle inputs, results, profiles, and exports stay in this browser unless you share an export file. There is no account and no analytics. A weather fetch sends the selected location to Open-Meteo, which also sees normal network metadata such as IP address. Calculation inputs are not sent to Open-Meteo.</p>
+      <p>Rifle inputs, results, profiles, and exports stay in this browser unless you share an export file. There is no account and no analytics. A weather fetch, including Fill local weather, sends the selected or device location to Open-Meteo, which also sees normal network metadata such as IP address. Calculation inputs are not sent to Open-Meteo.</p>
       <button type="button" id="clearData">Clear local data</button>
     </section>
   </main>
