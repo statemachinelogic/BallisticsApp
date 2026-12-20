@@ -43,6 +43,22 @@ test("near-zero negative residual stays on the LOS line", () => {
   assert.ok(pts[1].y > zeroY, "later drop should plot below the LOS line");
 });
 
+test("tiny real rise stays small against the above-LOS scale floor", () => {
+  const svg = trajectoryChartSvg([
+    { range: 50, drop: 0.2, wind: 0 },
+    { range: 75, drop: -0.1, wind: 0 },
+    { range: 100, drop: 0, wind: 0 },
+    { range: 200, drop: 4.4, wind: 0 },
+  ], { dropUnit: "in", rangeUnit: "yd" });
+  assert.match(svg, /-2\.0/);
+  assert.equal(svg.includes("-0.2"), false);
+  const pts = polylinePoints(svg, "#1f4e79");
+  const zeroY = pts[2].y;
+  const risePx = zeroY - pts[1].y;
+  assert.ok(pts[1].y < zeroY, "tiny rise should still plot above the LOS line");
+  assert.ok(risePx < 8, `tiny -0.1 in rise should stay near the LOS line, got ${risePx} px`);
+});
+
 test("windage chart plots physical drift with + Right / − Left", () => {
   const rightWind = trajectoryChartSvg([
     { range: 100, drop: 0, wind: -4 },

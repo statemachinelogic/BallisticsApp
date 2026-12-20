@@ -59,7 +59,9 @@ export function trajectoryChartSvg(rows, options = {}) {
   const dropMaxRaw = Math.max(0, ...drops);
   // Scale the above-LOS rise and below-LOS drop independently so a small
   // mid-range rise is not flattened against a large terminal drop.
-  const dropMin = dropMinRaw < 0 ? -niceMax(Math.abs(dropMinRaw)) : 0;
+  // Keep a floor on the rise band so a -0.1 in bump is not stretched to the top.
+  const riseFloor = dropUnit === "cm" ? 5 : 2;
+  const dropMin = dropMinRaw < 0 ? -Math.max(niceMax(Math.abs(dropMinRaw)), riseFloor) : 0;
   const dropMax = dropMaxRaw > 0 ? niceMax(dropMaxRaw) : 1;
   const maxWindAbs = Math.max(...drifts.map((w) => Math.abs(w)), 0);
   const hasWind = maxWindAbs > 1e-6;
