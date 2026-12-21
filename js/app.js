@@ -32,6 +32,7 @@ import { formatTruingProvenance, truingRecordFromSolution, truingSolverSummary }
 import { alignComparisonRows, chartSeriesFromDisplay, snapshotLoad } from "./compare.js";
 import { buildPocketDopeSvg } from "./pocket.js";
 import { registerServiceWorker } from "./pwa.js";
+import { bindTableScrollCues, TABLE_SCROLL_HINT } from "./table-scroll.js";
 import { applyHelpView, isHelpHash } from "./help-view.js";
 import {
   clearSessionMemory,
@@ -69,6 +70,12 @@ import {
 import { buildCsv, buildPdf, buildXlsx, downloadBlob, locationForExport } from "./export.js";
 
 const $ = (id) => document.getElementById(id);
+let stopTableScrollCues = () => {};
+
+function refreshTableScrollCues() {
+  stopTableScrollCues();
+  stopTableScrollCues = bindTableScrollCues(document);
+}
 const LOCAL_WEATHER_IDLE = "Optional. Uses device location only when you click. Fields stay editable after a fill.";
 let defaultFormSnapshot = null;
 
@@ -379,6 +386,7 @@ function clearResults() {
   $("compareCard").innerHTML = "";
   $("pocketPreview").hidden = true;
   $("pocketPreview").innerHTML = "";
+  refreshTableScrollCues();
 }
 
 function persist() {
@@ -495,6 +503,7 @@ function renderComparison() {
   if (!state.loadA || !state.loadB) {
     $("compareCard").hidden = true;
     $("compareCard").innerHTML = "";
+    refreshTableScrollCues();
     return;
   }
   const form = state.loadB.form || readForm();
@@ -526,21 +535,27 @@ function renderComparison() {
   $("compareCard").innerHTML = `
     <h3>Load comparison</h3>
     <p class="help">Load A is the pinned baseline. Load B is the overlay. Drop delta is Load B minus Load A. Drift uses + Right / − Left.</p>
-    <div class="table-scroll">
-      <table class="compare-table">
-        <thead>
-          <tr>
-            <th>Range (${escapeHtml(form.distanceUnit)})</th>
-            <th>Drop A (${escapeHtml(form.sightUnit)})</th><th>Drop B (${escapeHtml(form.sightUnit)})</th><th>Δ drop (${escapeHtml(form.sightUnit)})</th>
-            <th>Drift A (${escapeHtml(form.sightUnit)})</th><th>Drift B (${escapeHtml(form.sightUnit)})</th><th>Δ drift (${escapeHtml(form.sightUnit)})</th>
-            <th>Vel A (${escapeHtml(form.velocityUnit)})</th><th>Vel B (${escapeHtml(form.velocityUnit)})</th>
-            <th>Energy A (${escapeHtml(form.energyUnit)})</th><th>Energy B (${escapeHtml(form.energyUnit)})</th>
-          </tr>
-        </thead>
-        <tbody>${body}</tbody>
-      </table>
+    <div class="table-frame">
+      <p class="table-scroll-hint" id="compareTableScrollHint" hidden>${TABLE_SCROLL_HINT}</p>
+      <div class="table-scroll-shell">
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Load comparison table" aria-describedby="compareTableScrollHint">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>Range (${escapeHtml(form.distanceUnit)})</th>
+                <th>Drop A (${escapeHtml(form.sightUnit)})</th><th>Drop B (${escapeHtml(form.sightUnit)})</th><th>Δ drop (${escapeHtml(form.sightUnit)})</th>
+                <th>Drift A (${escapeHtml(form.sightUnit)})</th><th>Drift B (${escapeHtml(form.sightUnit)})</th><th>Δ drift (${escapeHtml(form.sightUnit)})</th>
+                <th>Vel A (${escapeHtml(form.velocityUnit)})</th><th>Vel B (${escapeHtml(form.velocityUnit)})</th>
+                <th>Energy A (${escapeHtml(form.energyUnit)})</th><th>Energy B (${escapeHtml(form.energyUnit)})</th>
+              </tr>
+            </thead>
+            <tbody>${body}</tbody>
+          </table>
+        </div>
+      </div>
     </div>
   `;
+  refreshTableScrollCues();
 }
 
 function lateralHoldUi(result, form) {
@@ -631,22 +646,27 @@ function renderResult(result, form) {
       <span class="lg-transonic">Transonic, Mach &lt; 1.2</span>
       <span class="lg-subsonic">Subsonic, Mach &lt; 1.0</span>
     </div>
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>Range (${escapeHtml(form.distanceUnit)})</th>
-            <th>Drop below LOS (+) (${escapeHtml(form.sightUnit)})</th>
-            <th>Come-up (${escapeHtml(form.angularUnit)})</th>
-            <th>Elev clicks</th>
-            ${wind ? `<th>${escapeHtml(lateral.column)}</th><th>${escapeHtml(lateral.clicks)}</th>` : ""}
-            <th>Velocity (${escapeHtml(form.velocityUnit)})</th>
-            <th>Calculated energy (${escapeHtml(form.energyUnit)})</th>
-            <th>Time of flight (s)</th>
-          </tr>
-        </thead>
-        <tbody>${rowsHtml}</tbody>
-      </table>
+    <div class="table-frame">
+      <p class="table-scroll-hint" id="rangeTableScrollHint" hidden>${TABLE_SCROLL_HINT}</p>
+      <div class="table-scroll-shell">
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Range table" aria-describedby="rangeTableScrollHint">
+          <table>
+            <thead>
+              <tr>
+                <th>Range (${escapeHtml(form.distanceUnit)})</th>
+                <th>Drop below LOS (+) (${escapeHtml(form.sightUnit)})</th>
+                <th>Come-up (${escapeHtml(form.angularUnit)})</th>
+                <th>Elev clicks</th>
+                ${wind ? `<th>${escapeHtml(lateral.column)}</th><th>${escapeHtml(lateral.clicks)}</th>` : ""}
+                <th>Velocity (${escapeHtml(form.velocityUnit)})</th>
+                <th>Calculated energy (${escapeHtml(form.energyUnit)})</th>
+                <th>Time of flight (s)</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      </div>
     </div>
     <details class="notes">
       <summary>Model notes and provenance</summary>
@@ -695,6 +715,7 @@ ${escapeHtml(result.estimateStatement)}</div>
   $("results-panel").hidden = false;
   $("export-panel").hidden = false;
   renderComparison();
+  refreshTableScrollCues();
 }
 
 function calculate() {

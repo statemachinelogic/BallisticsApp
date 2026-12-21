@@ -251,6 +251,35 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .chart-wrap { margin: 0.5rem 0 1rem; overflow-x: auto; }
 .traj-chart { width: 100%; height: auto; max-width: 100%; display: block; min-height: 220px; }
 
+.table-frame { margin: 0; }
+.table-scroll-hint {
+  margin: 0 0 0.4rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.table-scroll-hint[hidden] { display: none; }
+.table-scroll-shell { position: relative; }
+.table-scroll-shell::before,
+.table-scroll-shell::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  width: 2.1rem;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 6;
+}
+.table-scroll-shell::before {
+  left: 1px;
+  background: linear-gradient(to right, rgba(246, 244, 239, 0.98) 0%, rgba(31, 78, 121, 0.10) 42%, rgba(31, 78, 121, 0) 100%);
+}
+.table-scroll-shell::after {
+  right: 1px;
+  background: linear-gradient(to left, rgba(246, 244, 239, 0.98) 0%, rgba(31, 78, 121, 0.10) 42%, rgba(31, 78, 121, 0) 100%);
+}
+.table-frame.can-scroll-left .table-scroll-shell::before,
+.table-frame.can-scroll-right .table-scroll-shell::after { opacity: 1; }
 .table-scroll {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -258,6 +287,11 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   border: 1px solid var(--line);
   scroll-snap-type: x mandatory;
   scroll-padding-left: 5.6rem;
+}
+.table-scroll:focus { outline: none; }
+.table-scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 th, td { scroll-snap-align: start; }
 th:first-child, td:first-child { scroll-snap-align: none; }
@@ -418,6 +452,9 @@ details.notes summary { cursor: pointer; font-weight: 600; }
   body.help-open #results-panel { display: none !important; }
   body.help-open #help-panel { display: block !important; }
   .table-scroll { overflow: visible; border: 0; }
+  .table-scroll-hint,
+  .table-scroll-shell::before,
+  .table-scroll-shell::after { display: none !important; }
   body.print-pocket .banner,
   body.print-pocket #help-panel,
   body.print-pocket #inputs-panel,

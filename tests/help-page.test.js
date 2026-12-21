@@ -191,6 +191,7 @@ test("service-worker cache version matches and every precache URL exists", () =>
   assert.match(pwa, /ballistics-static-v2\.0\.21/);
   assert.equal(sw.includes("ballistics-static-v2.0.20"), false);
   assert.equal(pwa.includes("ballistics-static-v2.0.20"), false);
+  assert.equal(PRECACHE_URLS.includes("./js/table-scroll.js"), true);
   assert.equal(PRECACHE_URLS.includes("./js/help-view.js"), true);
   for (const url of PRECACHE_URLS) {
     if (url === "./") continue;

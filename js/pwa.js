@@ -14,6 +14,7 @@ export const PRECACHE_URLS = [
   "./js/profiles.js",
   "./js/pwa.js",
   "./js/help-view.js",
+  "./js/table-scroll.js",
   "./js/storage.js",
   "./js/truing-note.js",
   "./js/validate.js",

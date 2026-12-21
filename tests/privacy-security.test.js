@@ -417,3 +417,28 @@ test("security headers and privacy markup are present", () => {
   assert.match(headers, /Referrer-Policy: no-referrer/);
   assert.match(headers, /Cross-Origin-Resource-Policy: same-origin/);
 });
+
+function cspDirectives(value) {
+  return value.split(";").map((part) => part.trim()).filter(Boolean);
+}
+
+test("meta CSP omits HTTP-only frame-ancestors and stays aligned with header policy", () => {
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const serve = fs.readFileSync(new URL("../scripts/serve.js", import.meta.url), "utf8");
+  const headers = fs.readFileSync(new URL("../_headers", import.meta.url), "utf8");
+  const meta = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
+  assert.ok(meta, "index.html should include a meta CSP tag");
+  const metaDirectives = cspDirectives(meta[1]);
+  const headerLine = headers.split("\n").find((line) => line.includes("Content-Security-Policy:"));
+  assert.ok(headerLine, "_headers should send a Content-Security-Policy");
+  const headerDirectives = cspDirectives(headerLine.replace(/^\s*Content-Security-Policy:\s*/, ""));
+
+  assert.equal(metaDirectives.includes("frame-ancestors 'none'"), false);
+  assert.equal(meta[1].includes("frame-ancestors"), false);
+  assert.equal(metaDirectives.includes("font-src 'self'"), true);
+  assert.deepEqual(metaDirectives, headerDirectives.filter((directive) => !directive.startsWith("frame-ancestors")));
+  assert.equal(headerDirectives.includes("frame-ancestors 'none'"), true);
+  assert.equal(headerDirectives.includes("font-src 'self'"), true);
+  assert.match(serve, /"font-src 'self'"/);
+  assert.match(serve, /"frame-ancestors 'none'"/);
+});
