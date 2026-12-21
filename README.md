@@ -30,7 +30,7 @@ The suite includes the Round 2 S1–S12 golden scenarios. CI runs the same `npm 
 
 ## Run on your own server or domain
 
-The production artifact is this static tree: `index.html`, `css/`, `js/`, `engine/`, `icons/`, `sw.js`, `manifest.webmanifest`, and `_headers`. Your own server or domain only needs to serve those files over HTTPS, with a Content Security Policy that allows the app, the service worker, and the Open-Meteo origins. Prefer a host that can send the `_headers` security headers.
+The production artifact is this static tree: `index.html`, `css/`, `js/`, `engine/`, `icons/`, `sw.js`, and `manifest.webmanifest`. Include `_headers` only on a host that automatically reads that file, such as Cloudflare Pages or Netlify. On Nginx, Caddy, or a generic static server, omit `_headers` from the public web root and configure the same headers in the proxy or server block instead. Your own server or domain only needs to serve those files over HTTPS, with a Content Security Policy that allows the app, the service worker, and the Open-Meteo origins.
 
 ## License
 

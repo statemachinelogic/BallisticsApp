@@ -1,6 +1,6 @@
 # Hosting the trajectory calculator on a VPS
 
-This repository does not deploy the calculator. The same static files used on localhost can sit behind the proxy that already serves a site, on a name such as `ballistics.statemachinelogicllc.com`. Terminate TLS at the proxy. Set HSTS there if the static host does not send the `_headers` file.
+This repository does not deploy the calculator. The same static files used on localhost can sit behind the proxy that already serves a site, on a name such as `ballistics.example.com`. Terminate TLS at the proxy. Set HSTS there if the static host does not send the `_headers` file.
 
 There are no accounts. Calculation stays in the visitor's browser. A weather fetch, including Fill local weather, goes from that browser to Open-Meteo. This host does not receive rifle inputs, results, profiles, or coordinates.
 
@@ -15,7 +15,8 @@ The production artifact is this static tree:
 - `icons/`
 - `sw.js`
 - `manifest.webmanifest`
-- `_headers`
+
+Include `_headers` only on a host that automatically reads that file, such as Cloudflare Pages or Netlify. On Nginx, Caddy, or a generic static server, omit `_headers` from the public web root and configure the same headers in the proxy or server block instead.
 
 Serve those files over HTTPS. `docs/`, `tests/`, `scripts/`, `package.json`, and the rest of the repository are not required for the public site.
 
@@ -55,7 +56,7 @@ The page also carries a CSP meta tag. Keep the response header at least as stric
 
 The proxy should:
 
-- terminate TLS for `ballistics.statemachinelogicllc.com`
+- terminate TLS for `ballistics.example.com`
 - preserve the public `Host`
 - send `X-Forwarded-Proto: https` if anything behind it inspects that header
 - serve the static files, or reverse-proxy to a static file server that is not reachable from the internet
@@ -65,7 +66,7 @@ A static file server is enough. The calculator has no application process, no up
 Example Caddy site, with the files copied to `/var/www/ballistics`:
 
 ```
-ballistics.statemachinelogicllc.com {
+ballistics.example.com {
   root * /var/www/ballistics
   encode gzip
   header {
@@ -87,7 +88,7 @@ Replace the root path with the directory that actually holds the static tree. DN
 
 ## After a deploy
 
-Open `https://ballistics.statemachinelogicllc.com` and confirm:
+Open `https://ballistics.example.com` and confirm:
 
 - the calculator loads
 - Help opens in the same tab
