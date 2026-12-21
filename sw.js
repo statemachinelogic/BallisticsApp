@@ -1,4 +1,4 @@
-const CACHE_VERSION = "ballistics-static-v2.0.21";
+const CACHE_VERSION = "ballistics-static-v2.0.22";
 const PRECACHE_URLS = [
   "./",
   "./index.html",

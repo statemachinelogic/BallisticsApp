@@ -1,4 +1,4 @@
-export const CACHE_VERSION = "ballistics-static-v2.0.21";
+export const CACHE_VERSION = "ballistics-static-v2.0.22";
 
 export const PRECACHE_URLS = [
   "./",
