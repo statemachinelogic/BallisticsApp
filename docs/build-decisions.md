@@ -146,4 +146,4 @@ These models are off by default so Engine 1.2.0 golden and reference numbers sta
 
 ## Out of this build
 
-iOS, custom drag tables, accounts, public GitHub publish, and public-domain hosting.
+iOS, custom drag tables, accounts, and public-domain hosting. The public source is [https://github.com/statemachinelogic/BallisticsApp](https://github.com/statemachinelogic/BallisticsApp). VPS notes for `ballistics.statemachinelogicllc.com` are in `docs/hosting-on-a-vps.md`. This repository does not deploy that host.

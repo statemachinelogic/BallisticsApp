@@ -104,23 +104,17 @@ test("Help stays an in-document view and keeps the same header", () => {
   assert.equal(headerCount, 1);
 });
 
-test("GitHub control is a non-navigating placeholder with no published repository URL", () => {
-  assert.match(html, /id="githubPlaceholder"/);
+test("GitHub control is a live repository link", () => {
+  assert.match(html, /id="githubLink"/);
   assert.match(html, /Source on GitHub/);
-  assert.match(html, /public source is not published yet/);
-  assert.match(html, /\(Coming soon\)/);
-  assert.match(css, /\.banner-link\[aria-disabled="true"\]/);
-  assert.equal(/github\.com/i.test(html), false);
+  assert.equal(html.includes("Coming soon"), false);
+  assert.equal(html.includes("githubPlaceholder"), false);
+  assert.equal(html.includes("public source is not published yet"), false);
+  assert.match(html, /id="githubLink"[^>]*href="https:\/\/github\.com\/statemachinelogic\/BallisticsApp"[^>]*target="_blank"[^>]*rel="noreferrer"/);
   assert.equal(html.includes('href="#"'), false);
   assert.equal(/href="[^"]*TODO/i.test(html), false);
-  const githubStart = html.indexOf("<button type=\"button\" class=\"banner-link\" id=\"githubPlaceholder\"");
-  const githubEnd = html.indexOf("</button>", githubStart);
-  const github = html.slice(githubStart, githubEnd);
-  assert.ok(githubStart > 0);
-  assert.equal(github.includes("href="), false);
-  assert.match(github, /aria-disabled="true"/);
-  assert.match(app, /githubPlaceholder/);
-  assert.match(app, /preventDefault/);
+  assert.equal(app.includes("githubPlaceholder"), false);
+  assert.match(html, /source repository on GitHub/);
 });
 
 test("State Machine Logic uses the locked homepage URL", () => {
@@ -192,11 +186,11 @@ test("calculator shell markers remain so help cannot replace the cached app shel
 });
 
 test("service-worker cache version matches and every precache URL exists", () => {
-  assert.equal(CACHE_VERSION, "ballistics-static-v2.0.20");
-  assert.match(sw, /ballistics-static-v2\.0\.20/);
-  assert.match(pwa, /ballistics-static-v2\.0\.20/);
-  assert.equal(sw.includes("ballistics-static-v2.0.19"), false);
-  assert.equal(pwa.includes("ballistics-static-v2.0.19"), false);
+  assert.equal(CACHE_VERSION, "ballistics-static-v2.0.21");
+  assert.match(sw, /ballistics-static-v2\.0\.21/);
+  assert.match(pwa, /ballistics-static-v2\.0\.21/);
+  assert.equal(sw.includes("ballistics-static-v2.0.20"), false);
+  assert.equal(pwa.includes("ballistics-static-v2.0.20"), false);
   assert.equal(PRECACHE_URLS.includes("./js/help-view.js"), true);
   for (const url of PRECACHE_URLS) {
     if (url === "./") continue;

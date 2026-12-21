@@ -2,6 +2,7 @@
   "name": "ballistics-calculator",
   "version": "2.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Local-first 3DOF trajectory calculator",
   "scripts": {

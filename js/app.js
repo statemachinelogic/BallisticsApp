@@ -1586,12 +1586,6 @@ function syncHelpView() {
 
 function bindHelpView() {
   window.addEventListener("hashchange", syncHelpView);
-  const github = $("githubPlaceholder");
-  if (github) {
-    github.addEventListener("click", (event) => {
-      event.preventDefault();
-    });
-  }
 }
 
 function init() {

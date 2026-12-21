@@ -71,7 +71,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 1rem; }
   white-space: nowrap;
   cursor: pointer;
 }
-.banner-link:hover:not([aria-disabled="true"]) { background: #163a5c; }
+.banner-link:hover { background: #163a5c; }
 .banner-link:focus { outline: none; }
 .banner-link:focus-visible {
   outline: 2px solid #0b3a5c;
@@ -83,16 +83,6 @@ main { max-width: 1280px; margin: 0 auto; padding: 1rem; }
 .banner-link.on:focus-visible {
   outline: 2px solid #0b3a5c;
   outline-offset: 5px;
-}
-.banner-link[aria-disabled="true"] {
-  background: #d5dee6;
-  color: #3d4c59;
-  cursor: default;
-}
-.banner-link[aria-disabled="true"]:hover { background: #d5dee6; }
-.banner-soon {
-  font-weight: 500;
-  font-size: 0.85em;
 }
 .unit-suffix {
   display: inline-block;
