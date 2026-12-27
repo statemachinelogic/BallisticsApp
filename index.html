@@ -403,11 +403,15 @@
         <button type="button" id="exportXlsx">Export Excel</button>
         <button type="button" id="exportImage">Export image</button>
         <button type="button" id="printCard">Print range card</button>
+        <button type="button" id="printTargetCard">Print target card</button>
+        <button type="button" id="downloadTargetSvg">Download target SVG</button>
+        <button type="button" id="downloadTargetPng">Download target PNG</button>
         <button type="button" id="exportPocket">Export pocket DOPE</button>
         <button type="button" id="printPocket">Print pocket DOPE</button>
       </div>
       <p id="exportStatus" class="help"></p>
       <div id="pocketPreview" hidden></div>
+      <div id="targetCardPrint" hidden></div>
     </section>
 
     <section class="panel privacy">
@@ -641,7 +645,7 @@
         <ul>
           <li>KPI strip: zero correction, air density and density altitude, max drop, max wind or lateral hold, and truing provenance when present.</li>
           <li>Trajectory chart. Chart drop is signed: negative is above the line of sight, positive is below. With no wind and ELR off, the chart shows drop only.</li>
-          <li>Target impact. Switch the results chart to Target impact to plot selected distances on an IDPA or USPSA silhouette. Point of aim is the vital-zone center. Group size draws 1, 2, or 3 MOA rings that grow with distance. Wind drift stays on the centerline unless you choose Include wind drift. When wind is 0, the view says so. In comparison mode, Target impact plots Load A only.</li>
+          <li>Target impact. Switch the results chart to Target impact to plot selected distances on an IDPA or USPSA silhouette. Point of aim is the vital-zone center. Group size draws 1, 2, or 3 MOA rings that grow with distance. Wind drift stays on the centerline unless you choose Include wind drift. When wind is 0, the view says so. In comparison mode, Target impact plots Load A only. Print target card opens a one-page print or Save PDF layout with the load, zero, preset, group rings, wind mode, atmosphere summary, silhouette, and plotted impact marks. Download target SVG and Download target PNG save a standalone image of that card on this device.</li>
           <li>Range table columns: range, drop below LOS, come-up, elevation clicks, optional wind or lateral hold and clicks, velocity, calculated energy, and time of flight.</li>
           <li>Zero row. On an inclined shot the level-zero range is marked “level zero”, and drop at that range is not necessarily zero.</li>
           <li>Transonic (Mach &lt; 1.2) and subsonic (Mach &lt; 1.0) row colors.</li>
@@ -676,8 +680,10 @@
 
       <section id="help-export">
         <h3>Range-card and pocket exports</h3>
-        <p>Range-card exports are created on the device after a calculation: PDF, CSV, Excel, image, print range card, export pocket DOPE, and print pocket DOPE. Exports include the estimate statement, omission statement, engine and atmosphere provenance, confirmed inputs, and the table.</p>
-        <p><strong>Omit precise coordinates, keep place name</strong> and <strong>Omit location entirely</strong> are checked by default. If an export includes location, coordinates, or fetched weather, that information leaves the device inside the file. CSV cells that look like spreadsheet formulas are neutralized.</p>
+        <p>Range-card exports are created on the device after a calculation: PDF, CSV, Excel, image, print range card, print target card, download target SVG, download target PNG, export pocket DOPE, and print pocket DOPE. Exports include the estimate statement, omission statement, engine and atmosphere provenance, confirmed inputs, and the table.</p>
+        <p>Print target card uses a standalone one-page layout with the rifle or load name when entered, drag model, BC, muzzle velocity, zero range and paired far zero when present, IDPA or USPSA preset and true dimensions, group-ring setting, wind mode, atmosphere summary, the Target impact silhouette, and a compact table of the plotted impact marks. Download target SVG and Download target PNG write a self-contained image on this device. The status line names the downloaded file.</p>
+        <p>CSV exports add Target Impact summary metadata rows for the active preset, group rings, wind mode, near and far zero, apex, first off-target range, and the plotted marks. Excel exports keep the Inputs and Table sheets and add a TargetImpact sheet with those settings, key metrics, and the compact impact-mark table.</p>
+        <p><strong>Omit precise coordinates, keep place name</strong> and <strong>Omit location entirely</strong> are checked by default. Print target card, target image downloads, and range-card exports omit location and coordinates unless you uncheck those boxes. If an export includes location, coordinates, or fetched weather, that information leaves the device inside the file. CSV cells that look like spreadsheet formulas are neutralized.</p>
       </section>
 
       <section id="help-model">

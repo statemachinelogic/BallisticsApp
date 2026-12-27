@@ -1,5 +1,6 @@
 import { ESTIMATE_STATEMENT, OMISSION_STATEMENT, ENERGY_STATEMENT, HEADWIND_STATEMENT } from "../engine/constants.js";
 import { formatCoordinates } from "./weather.js";
+import { buildTargetImpactModel, targetImpactCsvRows, targetImpactXlsxRows } from "./target-card.js";
 
 export function omissionForExport(result) {
   return result?.omissionStatement || OMISSION_STATEMENT;
@@ -99,9 +100,23 @@ export function exportHeaderLines(result, options = {}) {
   ];
 }
 
+export function targetImpactModelForExport(result, options = {}) {
+  const loc = locationForExport(result, options);
+  return buildTargetImpactModel(result, {
+    ...(options.targetImpact || {}),
+    omitLocation: Boolean(options.omitLocation),
+    omitCoordinates: Boolean(options.omitCoordinates),
+    place: loc.place,
+    coordinates: loc.coordinates,
+  });
+}
+
 export function buildCsv(result, displayRows, options = {}) {
   const lines = [];
   for (const [key, value] of exportHeaderLines(result, options)) {
+    lines.push(`${csvEscape(key)},${csvEscape(value)}`);
+  }
+  for (const [key, value] of targetImpactCsvRows(targetImpactModelForExport(result, options))) {
     lines.push(`${csvEscape(key)},${csvEscape(value)}`);
   }
   lines.push("");
@@ -339,13 +354,15 @@ export function buildXlsx(result, displayRows, options = {}) {
     cols.push(row.velocity, row.energy, row.timeS, row.isZeroRow ? "zero" : "");
     table.push(cols);
   }
+  const targetSheet = targetImpactXlsxRows(targetImpactModelForExport(result, options));
   const files = [
-    { name: "[Content_Types].xml", data: `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>` },
+    { name: "[Content_Types].xml", data: `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>` },
     { name: "_rels/.rels", data: `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
-    { name: "xl/workbook.xml", data: `<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Inputs" sheetId="1" r:id="rId1"/><sheet name="Table" sheetId="2" r:id="rId2"/></sheets></workbook>` },
-    { name: "xl/_rels/workbook.xml.rels", data: `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/></Relationships>` },
+    { name: "xl/workbook.xml", data: `<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Inputs" sheetId="1" r:id="rId1"/><sheet name="Table" sheetId="2" r:id="rId2"/><sheet name="TargetImpact" sheetId="3" r:id="rId3"/></sheets></workbook>` },
+    { name: "xl/_rels/workbook.xml.rels", data: `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/></Relationships>` },
     { name: "xl/worksheets/sheet1.xml", data: sheetXml([["field", "value"], ...header]) },
     { name: "xl/worksheets/sheet2.xml", data: sheetXml(table) },
+    { name: "xl/worksheets/sheet3.xml", data: sheetXml(targetSheet) },
   ];
   return zipStore(files);
 }

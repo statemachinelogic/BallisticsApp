@@ -157,6 +157,11 @@ test("help view covers every input group, outputs, import and export, and privac
   assert.match(help, /Target impact plots Load A only/);
   assert.match(help, /1, 2, or 3 MOA rings/);
   assert.match(help, /Include wind drift/);
+  assert.match(help, /Print target card/);
+  assert.match(help, /Download target SVG/);
+  assert.match(help, /Download target PNG/);
+  assert.match(help, /TargetImpact/);
+  assert.match(help, /Target Impact summary/);
   assert.match(help, /Load B minus Load A/);
   assert.match(help, /ballistics-session-Ridge-308-v1\.json/);
   assert.match(help, /saved profile names/);
@@ -195,14 +200,15 @@ test("calculator shell markers remain so help cannot replace the cached app shel
 });
 
 test("service-worker cache version matches and every precache URL exists", () => {
-  assert.equal(CACHE_VERSION, "ballistics-static-v2.0.29");
-  assert.match(sw, /ballistics-static-v2\.0\.29/);
-  assert.match(pwa, /ballistics-static-v2\.0\.29/);
-  assert.equal(sw.includes("ballistics-static-v2.0.28"), false);
-  assert.equal(pwa.includes("ballistics-static-v2.0.28"), false);
+  assert.equal(CACHE_VERSION, "ballistics-static-v2.0.32");
+  assert.match(sw, /ballistics-static-v2\.0\.32/);
+  assert.match(pwa, /ballistics-static-v2\.0\.32/);
+  assert.equal(sw.includes("ballistics-static-v2.0.31"), false);
+  assert.equal(pwa.includes("ballistics-static-v2.0.31"), false);
   assert.equal(PRECACHE_URLS.includes("./js/table-scroll.js"), true);
   assert.equal(PRECACHE_URLS.includes("./js/help-view.js"), true);
   assert.equal(PRECACHE_URLS.includes("./js/target-impact.js"), true);
+  assert.equal(PRECACHE_URLS.includes("./js/target-card.js"), true);
   for (const url of PRECACHE_URLS) {
     if (url === "./") continue;
     assert.equal(fs.existsSync(new URL(`../${url.replace("./", "")}`, import.meta.url)), true, url);
@@ -213,6 +219,16 @@ test("print CSS hides the banner and prints Help when that view is open", () => 
   const print = css.slice(css.indexOf("@media print"));
   assert.match(print, /\.banner/);
   assert.match(print, /body\.help-open #help-panel \{ display: block !important; \}/);
+  assert.match(print, /body\.printing-target-card #targetCardPrint/);
+  assert.match(print, /body\.print-pocket #pocketPreview/);
+  assert.match(print, /\.target-card-status/);
+  assert.match(print, /#exportStatus/);
+  assert.match(print, /max-height:\s*4\.25in/);
+  assert.match(print, /grid-template-columns:\s*1fr 1fr !important/);
+  assert.match(print, /padding:\s*0\.05rem 0\.12rem/);
+  assert.match(print, /\.target-print-card \.disclaimer/);
+  assert.match(app, /afterprint/);
+  assert.match(app, /printing-target-card/);
   assert.match(css, /@media \(max-width: 980px\)/);
   assert.match(css, /flex-wrap:\s*wrap/);
   assert.match(css, /\.banner-link:hover/);

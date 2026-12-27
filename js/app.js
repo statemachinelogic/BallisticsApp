@@ -29,6 +29,12 @@ import { convertProfileToUnits, profileUnitsFromForm } from "./profiles.js";
 import { clockFromDegrees, degreesFromClock, presetById } from "./presets.js";
 import { trajectoryChartSvg } from "./chart.js";
 import { targetImpactSvg, targetPresetLabel } from "./target-impact.js";
+import {
+  rasterizeSvgToPng,
+  standaloneTargetSvg,
+  targetImpactFilename,
+  targetPrintCardHtml,
+} from "./target-card.js";
 import { formatTruingProvenance, truingRecordFromSolution, truingSolverSummary } from "./truing-note.js";
 import { alignComparisonRows, chartSeriesFromDisplay, snapshotLoad } from "./compare.js";
 import { buildPocketDopeSvg } from "./pocket.js";
@@ -105,6 +111,7 @@ const state = {
   targetPreset: "idpa",
   groupMoa: 0,
   includeWindDrift: false,
+  targetCardStatus: "",
 };
 
 function field(id) {
@@ -392,6 +399,12 @@ function clearResults() {
   $("compareCard").innerHTML = "";
   $("pocketPreview").hidden = true;
   $("pocketPreview").innerHTML = "";
+  if ($("targetCardPrint")) {
+    $("targetCardPrint").hidden = true;
+    $("targetCardPrint").innerHTML = "";
+  }
+  if ($("exportStatus")) $("exportStatus").textContent = "";
+  clearPrintModes();
   refreshTableScrollCues();
 }
 
@@ -560,6 +573,12 @@ function visualizationMarkup(form, chart) {
         ${comparing ? `<p class="help" id="targetCompareNote">Target impact plots Load A only.</p>` : ""}
         <div class="chart-wrap target-wrap">${targetSvg}</div>
         <p class="help">Point of aim is the vital-zone center. Impacts use the calculated drop${state.includeWindDrift ? " and wind drift" : ""}. Distances follow the selected US or Metric units. Group rings scale with range. The muzzle starts about one sight-height below the line of sight and is omitted from the plotted marks.</p>
+        <div class="target-actions">
+          <button type="button" data-print-target-card>Print target card</button>
+          <button type="button" data-download-target-svg>Download target SVG</button>
+          <button type="button" data-download-target-png>Download target PNG</button>
+        </div>
+        <p class="help target-card-status" id="targetCardStatus"></p>
       </div>
     </div>
   `;
@@ -789,6 +808,9 @@ ${escapeHtml(result.estimateStatement)}</div>
   `;
   $("results-panel").hidden = false;
   $("export-panel").hidden = false;
+  if ($("targetCardStatus") && state.targetCardStatus) {
+    $("targetCardStatus").textContent = state.targetCardStatus;
+  }
   renderComparison();
   refreshTableScrollCues();
 }
@@ -820,6 +842,9 @@ function rerenderVisualization(focusSelector) {
       preset: active.getAttribute("data-target-preset"),
       moa: active.getAttribute("data-group-moa"),
       wind: active.getAttribute("data-wind-drift"),
+      printCard: active.hasAttribute("data-print-target-card"),
+      downloadSvg: active.hasAttribute("data-download-target-svg"),
+      downloadPng: active.hasAttribute("data-download-target-png"),
     }
     : null;
   renderResult(state.lastResult, state.lastResult.displayForm || readForm());
@@ -832,7 +857,13 @@ function rerenderVisualization(focusSelector) {
           ? `[data-group-moa="${focusKey.moa}"]`
           : focusKey?.wind
             ? `[data-wind-drift="${focusKey.wind}"]`
-            : null);
+            : focusKey?.printCard
+              ? "[data-print-target-card]"
+              : focusKey?.downloadSvg
+                ? "[data-download-target-svg]"
+                : focusKey?.downloadPng
+                  ? "[data-download-target-png]"
+                  : null);
   const next = selector ? $("resultCard").querySelector(selector) : null;
   if (next) next.focus();
 }
@@ -861,6 +892,18 @@ function onResultCardClick(event) {
   if (wind) {
     state.includeWindDrift = wind.getAttribute("data-wind-drift") === "include";
     rerenderVisualization(radioSelector(wind));
+    return;
+  }
+  if (event.target.closest("[data-print-target-card]")) {
+    printTargetCard();
+    return;
+  }
+  if (event.target.closest("[data-download-target-svg]")) {
+    downloadTargetSvg();
+    return;
+  }
+  if (event.target.closest("[data-download-target-png]")) {
+    downloadTargetPng();
   }
 }
 
@@ -965,7 +1008,107 @@ function exportOptions() {
   return {
     omitCoordinates: $("omitCoordinates").checked,
     omitLocation: $("omitLocation").checked,
+    targetImpact: {
+      targetId: state.targetPreset,
+      groupMoa: state.groupMoa,
+      includeWind: state.includeWindDrift,
+    },
   };
+}
+
+function targetImpactSource() {
+  if (state.loadA && state.loadB) {
+    return {
+      result: state.loadA.result,
+      displayRows: state.loadA.displayRows,
+    };
+  }
+  return {
+    result: state.lastResult,
+    displayRows: state.displayRows,
+  };
+}
+
+function targetCardOptions() {
+  const source = targetImpactSource();
+  const result = source.result;
+  const form = result?.displayForm || readForm();
+  const loc = result ? locationForExport(result, exportOptions()) : { place: "", coordinates: "" };
+  return {
+    targetId: state.targetPreset,
+    groupMoa: state.groupMoa,
+    includeWind: state.includeWindDrift,
+    windIsZero: !(Number(form.windSpeed) > 0),
+    distanceUnit: form.distanceUnit,
+    dropUnit: form.sightUnit,
+    angularUnit: form.angularUnit,
+    velocityUnit: form.velocityUnit,
+    zeroRange: Number(form.zeroRange),
+    maxRange: Number(form.maxRange),
+    sightHeight: Number(form.sightHeight),
+    rifleName: form.rifleName,
+    ammunitionName: form.ammunitionName,
+    dragModel: form.dragModel,
+    bc: form.bc,
+    mv: form.mv,
+    omitLocation: $("omitLocation").checked,
+    omitCoordinates: $("omitCoordinates").checked,
+    place: loc.place,
+    coordinates: loc.coordinates,
+    impactRows: impactRowsFromDisplay(source.displayRows),
+  };
+}
+
+function setTargetCardStatus(message) {
+  state.targetCardStatus = message;
+  if ($("targetCardStatus")) $("targetCardStatus").textContent = message;
+  if ($("exportStatus")) $("exportStatus").textContent = message;
+}
+
+function renderTargetCardPrint() {
+  const source = targetImpactSource();
+  if (!source.result) return "";
+  const html = targetPrintCardHtml(source.result, targetCardOptions());
+  $("targetCardPrint").hidden = false;
+  $("targetCardPrint").innerHTML = html;
+  return html;
+}
+
+function clearPrintModes() {
+  document.body.classList.remove("printing-target-card");
+  document.body.classList.remove("print-pocket");
+}
+
+function printTargetCard() {
+  if (!state.lastResult) return;
+  renderTargetCardPrint();
+  document.body.classList.remove("print-pocket");
+  document.body.classList.add("printing-target-card");
+  window.print();
+}
+
+function downloadTargetSvg() {
+  const source = targetImpactSource();
+  if (!source.result) return;
+  const options = targetCardOptions();
+  const svg = standaloneTargetSvg(source.result, options);
+  const filename = targetImpactFilename(options, "svg");
+  downloadBlob(filename, new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+  setTargetCardStatus(`Downloaded ${filename} on this device.`);
+}
+
+function downloadTargetPng() {
+  const source = targetImpactSource();
+  if (!source.result) return;
+  const options = targetCardOptions();
+  const svg = standaloneTargetSvg(source.result, options);
+  const filename = targetImpactFilename(options, "png");
+  rasterizeSvgToPng(svg, 2).then((png) => {
+    downloadBlob(filename, png);
+    setTargetCardStatus(`Downloaded ${filename} on this device.`);
+  }).catch(() => {
+    setTargetCardStatus("Target PNG could not be created on this device.");
+  });
 }
 
 function drawCardImage() {
@@ -1664,16 +1807,22 @@ function bind() {
     $("exportStatus").textContent = "Image export created on this device.";
   });
   $("printCard").addEventListener("click", () => {
-    document.body.classList.remove("print-pocket");
+    clearPrintModes();
     window.print();
   });
+  $("printTargetCard").addEventListener("click", printTargetCard);
+  $("downloadTargetSvg").addEventListener("click", downloadTargetSvg);
+  $("downloadTargetPng").addEventListener("click", downloadTargetPng);
   $("exportPocket").addEventListener("click", downloadPocket);
   $("printPocket").addEventListener("click", () => {
     if (!state.lastResult) return;
     renderPocketPreview();
+    document.body.classList.remove("printing-target-card");
     document.body.classList.add("print-pocket");
     window.print();
-    document.body.classList.remove("print-pocket");
+  });
+  window.addEventListener("afterprint", () => {
+    clearPrintModes();
   });
 }
 
@@ -1733,6 +1882,7 @@ function resetInputs({ keepProfiles = true } = {}) {
   state.targetPreset = "idpa";
   state.groupMoa = 0;
   state.includeWindDrift = false;
+  state.targetCardStatus = "";
   $("compareStatus").textContent = "";
   clearResults();
   refreshProfiles();
