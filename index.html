@@ -446,7 +446,7 @@
           <li><a href="#help-outputs">Outputs</a></li>
           <li><a href="#help-compare">Load comparison</a></li>
           <li><a href="#help-profiles">Saved profiles and session JSON</a></li>
-          <li><a href="#help-export">Range-card and pocket exports</a></li>
+          <li><a href="#help-export">Range-card, target-card, and pocket exports</a></li>
           <li><a href="#help-model">What the model includes and omits</a></li>
         </ul>
       </nav>
@@ -456,7 +456,7 @@
         <p>Rifle inputs, results, profiles, weather, and coordinates stay in memory for this session only. Closing or reloading the tab leaves none of that data in browser storage. Startup removes leftover <code>ballistics.v1.*</code> localStorage keys from older versions. There is no account and no analytics.</p>
         <p>Download a JSON file if you want to keep profiles and the current setup. Reset inputs restores the default form and keeps profiles saved in this session. Clear session wipes in-memory profiles, inputs, weather, places, and results.</p>
         <p>A weather fetch, including Fill local weather, sends the selected or device location to Open-Meteo. Open-Meteo also sees normal network metadata such as IP address. Calculation inputs are not sent to Open-Meteo. Device location is used only when you ask. Weather requests use <code>referrerPolicy: no-referrer</code> and <code>credentials: omit</code>. Place search and weather fetch happen only after a click.</p>
-        <p>Range-card exports omit location and coordinates unless you uncheck the privacy boxes. Session JSON does not include weather coordinates. Import is allowlisted and size-capped. Unexpected keys, blocked keys, and extra truing fields are rejected.</p>
+        <p>Print target card, target image downloads, and range-card exports omit location and coordinates unless you uncheck the privacy boxes. Session JSON does not include weather coordinates. Import is allowlisted and size-capped. Unexpected keys, blocked keys, and extra truing fields are rejected.</p>
         <p>The page uses a Content Security Policy, <code>no-referrer</code>, and related security headers. The local server sends those headers on error responses too. The service worker caches the static app shell, not weather responses and not user session data. Opening Help does not send the current session anywhere and does not require a network request.</p>
       </section>
 
@@ -470,7 +470,7 @@
           <li>Enter wind relative to the line of fire when wind is not zero. Weather-vane direction is not a shooting wind.</li>
           <li>Choose ICAO standard, manual weather, or fetched weather. Confirm or edit fetched weather before calculating.</li>
           <li>Use truing or Advanced physics only when those extra observations or inputs exist.</li>
-          <li>Calculate. Read the KPI strip, chart, and range table. Open model notes when provenance matters.</li>
+          <li>Calculate. Read the KPI strip, chart, Target impact, and range table. Open model notes when provenance matters.</li>
           <li>Export a range card if a file is needed. Download session JSON if the setup should survive closing the tab.</li>
         </ol>
         <p>Calculate stays disabled until required inputs are valid. Changing a calculation input clears the current results.</p>
@@ -644,8 +644,8 @@
         <p>After a successful calculation the results panel shows an estimate statement and an omission statement. With ELR off, spin drift and Coriolis are not included.</p>
         <ul>
           <li>KPI strip: zero correction, air density and density altitude, max drop, max wind or lateral hold, and truing provenance when present.</li>
-          <li>Trajectory chart. Chart drop is signed: negative is above the line of sight, positive is below. With no wind and ELR off, the chart shows drop only.</li>
-          <li>Target impact. Switch the results chart to Target impact to plot selected distances on an IDPA or USPSA silhouette. Point of aim is the vital-zone center. Group size draws 1, 2, or 3 MOA rings that grow with distance. Wind drift stays on the centerline unless you choose Include wind drift. When wind is 0, the view says so. In comparison mode, Target impact plots Load A only. Print target card opens a one-page print or Save PDF layout with the load, zero, preset, group rings, wind mode, atmosphere summary, silhouette, and plotted impact marks. Download target SVG and Download target PNG save a standalone image of that card on this device.</li>
+          <li>Trajectory curve tab. Chart drop is signed: negative is above the line of sight, positive is below. With no wind and ELR off, the chart shows drop only.</li>
+          <li>Target impact tab. Switch from Trajectory curve to Target impact to plot selected distances on an IDPA or USPSA silhouette. US preset labels use inches; Metric labels use centimetres, such as IDPA (44.1 × 76.2 cm) and USPSA (45 × 75 cm). Point of aim is the vital-zone center. Group size defaults to Off. Choosing 1, 2, or 3 MOA draws rings that grow with distance. Wind drift defaults to Centerline (vertical only). Impacts stay on the centerline unless you choose Include wind drift. When wind is 0, the view says so. In comparison mode, Target impact plots Load A only. Print target card opens a one-page print or Save PDF layout with the load, zero, preset, group rings, wind mode, atmosphere summary, silhouette, and plotted impact marks. Download target SVG and Download target PNG save a standalone image of that card on this device.</li>
           <li>Range table columns: range, drop below LOS, come-up, elevation clicks, optional wind or lateral hold and clicks, velocity, calculated energy, and time of flight.</li>
           <li>Zero row. On an inclined shot the level-zero range is marked “level zero”, and drop at that range is not necessarily zero.</li>
           <li>Transonic (Mach &lt; 1.2) and subsonic (Mach &lt; 1.0) row colors.</li>
@@ -672,15 +672,15 @@
           <dt>Load profile / Delete profile</dt>
           <dd>Load converts the saved units into the units currently selected. A profile without units, or a corrupt profile, cannot be used to calculate.</dd>
           <dt>Download session / profiles (.json)</dt>
-          <dd>Writes a session JSON file on this device. The filename uses the saved profile names, for example <code>ballistics-session-Ridge-308-v1.json</code>. Several profiles are joined in saved order. If the joined names are too long, the filename keeps a prefix of those names and ends with a <code>_+N</code> suffix for the omitted count. If there are no profiles, or the names cannot be used in a filename, the file is <code>ballistics-session-v1.json</code>. Weather coordinates are not included. Download writes form fields, in-memory profiles, and truing provenance. Session JSON is the persistence path because the app no longer keeps the setup in browser storage.</dd>
+          <dd>Writes a session JSON file on this device. The filename uses the saved profile names, for example <code>ballistics-session-Ridge-308-v1.json</code>. Several profiles are joined in saved order. If the joined names are too long, the filename keeps a prefix of those names and ends with a <code>_+N</code> suffix for the omitted count. Unusable names are cleaned for a filename. If there are no profiles, or cleaning leaves no usable name, the file is <code>ballistics-session-v1.json</code>. After download, the status line shows the saved filename. Weather coordinates are not included. Download writes form fields, in-memory profiles, and truing provenance. Session JSON is the persistence path because the app no longer keeps the setup in browser storage.</dd>
           <dt>Import (.json)</dt>
           <dd>Reads a session file into memory. Import accepts schema version 1, at most 256 KB, at most 50 profiles, and a closed field list. Import does not restore latitude, longitude, place, or weather cache. Confirmed fetched weather is imported as manual weather. A bad, oversized, or unexpected file leaves the current session unchanged.</dd>
         </dl>
       </section>
 
       <section id="help-export">
-        <h3>Range-card and pocket exports</h3>
-        <p>Range-card exports are created on the device after a calculation: PDF, CSV, Excel, image, print range card, print target card, download target SVG, download target PNG, export pocket DOPE, and print pocket DOPE. Exports include the estimate statement, omission statement, engine and atmosphere provenance, confirmed inputs, and the table.</p>
+        <h3>Range-card, target-card, and pocket exports</h3>
+        <p>Exports are created on the device after a calculation: PDF, CSV, Excel, image, print range card, print target card, download target SVG, download target PNG, export pocket DOPE, and print pocket DOPE. Exports include the estimate statement, omission statement, engine and atmosphere provenance, confirmed inputs, and the table.</p>
         <p>Print target card uses a standalone one-page layout with the rifle or load name when entered, drag model, BC, muzzle velocity, zero range and paired far zero when present, IDPA or USPSA preset and true dimensions, group-ring setting, wind mode, atmosphere summary, the Target impact silhouette, and a compact table of the plotted impact marks. Download target SVG and Download target PNG write a self-contained image on this device. The status line names the downloaded file.</p>
         <p>CSV exports add Target Impact summary metadata rows for the active preset, group rings, wind mode, near and far zero, apex, first off-target range, and the plotted marks. Excel exports keep the Inputs and Table sheets and add a TargetImpact sheet with those settings, key metrics, and the compact impact-mark table.</p>
         <p><strong>Omit precise coordinates, keep place name</strong> and <strong>Omit location entirely</strong> are checked by default. Print target card, target image downloads, and range-card exports omit location and coordinates unless you uncheck those boxes. If an export includes location, coordinates, or fetched weather, that information leaves the device inside the file. CSV cells that look like spreadsheet formulas are neutralized.</p>

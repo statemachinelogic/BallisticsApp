@@ -140,7 +140,7 @@ test("help view covers every input group, outputs, import and export, and privac
     "Outputs",
     "Load comparison",
     "Saved profiles and session JSON import/export",
-    "Range-card and pocket exports",
+    "Range-card, target-card, and pocket exports",
     "What the model includes and omits",
   ]) {
     assert.match(help, new RegExp(heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
@@ -150,12 +150,16 @@ test("help view covers every input group, outputs, import and export, and privac
   }
   assert.match(help, /not a firing solution/);
   assert.match(help, /KPI strip/);
-  assert.match(help, /Trajectory chart/);
+  assert.match(help, /Trajectory curve tab/);
   assert.match(help, /Target impact/);
   assert.match(help, /IDPA or USPSA silhouette/);
+  assert.match(help, /IDPA \(44\.1 × 76\.2 cm\)/);
+  assert.match(help, /USPSA \(45 × 75 cm\)/);
   assert.equal(help.includes("IPSC"), false);
   assert.match(help, /Target impact plots Load A only/);
-  assert.match(help, /1, 2, or 3 MOA rings/);
+  assert.match(help, /Group size defaults to Off/);
+  assert.match(help, /1, 2, or 3 MOA/);
+  assert.match(help, /Centerline \(vertical only\)/);
   assert.match(help, /Include wind drift/);
   assert.match(help, /Print target card/);
   assert.match(help, /Download target SVG/);
@@ -166,8 +170,11 @@ test("help view covers every input group, outputs, import and export, and privac
   assert.match(help, /ballistics-session-Ridge-308-v1\.json/);
   assert.match(help, /saved profile names/);
   assert.match(help, /_\+N/);
+  assert.match(help, /Unusable names are cleaned for a filename/);
+  assert.match(help, /status line shows the saved filename/);
   assert.match(help, /ballistics-session-v1\.json/);
   assert.match(help, /256 KB/);
+  assert.match(help, /Read the KPI strip, chart, Target impact, and range table/);
   assert.match(help, /Omit precise coordinates, keep place name/);
   assert.match(help, /Omit location entirely/);
 });
@@ -185,6 +192,7 @@ test("privacy copy still states in-memory session, no account, no analytics, Ope
   assert.match(help, /credentials: omit/);
   assert.match(help, /ballistics\.v1\.\*/);
   assert.match(help, /does not send the current session anywhere/);
+  assert.match(help, /Print target card, target image downloads, and range-card exports omit location and coordinates unless you uncheck the privacy boxes/);
   assert.match(html, /id="omitCoordinates"[^>]*checked/);
   assert.match(html, /id="omitLocation"[^>]*checked/);
 });
@@ -200,11 +208,11 @@ test("calculator shell markers remain so help cannot replace the cached app shel
 });
 
 test("service-worker cache version matches and every precache URL exists", () => {
-  assert.equal(CACHE_VERSION, "ballistics-static-v2.0.32");
-  assert.match(sw, /ballistics-static-v2\.0\.32/);
-  assert.match(pwa, /ballistics-static-v2\.0\.32/);
-  assert.equal(sw.includes("ballistics-static-v2.0.31"), false);
-  assert.equal(pwa.includes("ballistics-static-v2.0.31"), false);
+  assert.equal(CACHE_VERSION, "ballistics-static-v2.0.33");
+  assert.match(sw, /ballistics-static-v2\.0\.33/);
+  assert.match(pwa, /ballistics-static-v2\.0\.33/);
+  assert.equal(sw.includes("ballistics-static-v2.0.32"), false);
+  assert.equal(pwa.includes("ballistics-static-v2.0.32"), false);
   assert.equal(PRECACHE_URLS.includes("./js/table-scroll.js"), true);
   assert.equal(PRECACHE_URLS.includes("./js/help-view.js"), true);
   assert.equal(PRECACHE_URLS.includes("./js/target-impact.js"), true);
