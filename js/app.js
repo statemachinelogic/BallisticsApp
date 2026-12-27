@@ -47,6 +47,7 @@ import { applyAllowedForm } from "./form-apply.js";
 import {
   buildSessionExport,
   parseSessionImport,
+  sessionDownloadFilename,
   sessionImportErrorMessage,
 } from "./session-file.js";
 import {
@@ -1544,8 +1545,9 @@ function downloadSessionFile() {
     profiles: loadProfiles().profiles,
     truingProvenance: state.truingProvenance,
   });
-  downloadBlob("ballistics-session-v1.json", new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
-  $("sessionStatus").textContent = "Session JSON created on this device. Weather coordinates are not included.";
+  const filename = sessionDownloadFilename(payload.profiles);
+  downloadBlob(filename, new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
+  $("sessionStatus").textContent = `Session JSON created on this device as ${filename}. Weather coordinates are not included.`;
 }
 
 async function onImportSessionFile(event) {

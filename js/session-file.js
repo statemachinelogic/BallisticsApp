@@ -8,6 +8,17 @@ export const MAX_IMPORT_BYTES = 256 * 1024;
 export const MAX_PROFILES = 50;
 export const MAX_NAME_LENGTH = 80;
 export const MAX_FIELD_LENGTH = 80;
+export const SESSION_DOWNLOAD_FALLBACK = "ballistics-session-v1.json";
+export const MAX_SESSION_FILENAME_LENGTH = 120;
+export const MAX_SESSION_FILENAME_BYTES = 255;
+
+const SESSION_DOWNLOAD_PREFIX = "ballistics-session-";
+const SESSION_DOWNLOAD_SUFFIX = "-v1.json";
+const WINDOWS_RESERVED_NAMES = new Set([
+  "CON", "PRN", "AUX", "NUL",
+  "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+  "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+]);
 
 export const PROFILE_FIELDS = [
   "id",
@@ -240,6 +251,89 @@ export function exportableForm(form) {
     clean[key] = picked[key];
   }
   return clean;
+}
+
+const UTF8_ENCODER = new TextEncoder();
+
+function unicodeChars(text) {
+  return Array.from(text);
+}
+
+function unicodeLength(text) {
+  return unicodeChars(text).length;
+}
+
+function utf8ByteLength(text) {
+  return UTF8_ENCODER.encode(text).length;
+}
+
+function sessionFilenameFits(filename) {
+  return unicodeLength(filename) <= MAX_SESSION_FILENAME_LENGTH
+    && utf8ByteLength(filename) <= MAX_SESSION_FILENAME_BYTES;
+}
+
+export function sanitizeSessionFilenamePart(name) {
+  if (typeof name !== "string") return "";
+  let text = name.replace(/[\u0000-\u001f\u007f]/g, "");
+  text = text.replace(/[\\/:*?"<>|]/g, "-");
+  text = text.replace(/\s+/g, "-");
+  text = text.replace(/\p{Cf}/gu, "");
+  text = text.replace(/-+/g, "-");
+  text = text.replace(/^[.\s-]+|[.\s-]+$/g, "");
+  if (!text) return "";
+  if (WINDOWS_RESERVED_NAMES.has(text.toUpperCase())) return `profile-${text}`;
+  return text;
+}
+
+function trimFilenamePart(text, maxChars, maxBytes) {
+  if (maxChars <= 0 || maxBytes <= 0) return "";
+  let out = "";
+  let bytes = 0;
+  for (const character of unicodeChars(text)) {
+    const nextBytes = utf8ByteLength(character);
+    if (unicodeLength(out) + 1 > maxChars || bytes + nextBytes > maxBytes) break;
+    out += character;
+    bytes += nextBytes;
+  }
+  return out.replace(/[.\s-]+$/g, "");
+}
+
+export function sessionDownloadFilename(profiles) {
+  const parts = [];
+  if (Array.isArray(profiles)) {
+    for (const profile of profiles) {
+      const part = sanitizeSessionFilenamePart(profile && typeof profile === "object" ? profile.name : "");
+      if (part) parts.push(part);
+    }
+  }
+  if (parts.length === 0) return SESSION_DOWNLOAD_FALLBACK;
+
+  const joinedAll = parts.join("_");
+  const fullName = `${SESSION_DOWNLOAD_PREFIX}${joinedAll}${SESSION_DOWNLOAD_SUFFIX}`;
+  if (sessionFilenameFits(fullName)) return fullName;
+
+  const charBudget = MAX_SESSION_FILENAME_LENGTH - unicodeLength(SESSION_DOWNLOAD_PREFIX) - unicodeLength(SESSION_DOWNLOAD_SUFFIX);
+  const byteBudget = MAX_SESSION_FILENAME_BYTES - utf8ByteLength(SESSION_DOWNLOAD_PREFIX) - utf8ByteLength(SESSION_DOWNLOAD_SUFFIX);
+  const included = [];
+  for (let index = 0; index < parts.length; index += 1) {
+    const remainingAfter = parts.length - index - 1;
+    const usedText = included.length === 0 ? "" : `${included.join("_")}_`;
+    const omittedMarker = remainingAfter > 0 ? `_+${remainingAfter}` : "";
+    const availableChars = charBudget - unicodeLength(usedText) - unicodeLength(omittedMarker);
+    const availableBytes = byteBudget - utf8ByteLength(usedText) - utf8ByteLength(omittedMarker);
+    if (unicodeLength(parts[index]) <= availableChars && utf8ByteLength(parts[index]) <= availableBytes) {
+      included.push(parts[index]);
+      continue;
+    }
+    const piece = trimFilenamePart(parts[index], availableChars, availableBytes);
+    if (piece) included.push(piece);
+    break;
+  }
+  if (included.length === 0) return SESSION_DOWNLOAD_FALLBACK;
+  const omitted = parts.length - included.length;
+  const joined = omitted > 0 ? `${included.join("_")}_+${omitted}` : included.join("_");
+  const filename = `${SESSION_DOWNLOAD_PREFIX}${joined}${SESSION_DOWNLOAD_SUFFIX}`;
+  return sessionFilenameFits(filename) ? filename : SESSION_DOWNLOAD_FALLBACK;
 }
 
 export function buildSessionExport({ form, profiles, truingProvenance, exportedAt } = {}) {

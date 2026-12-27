@@ -152,6 +152,9 @@ test("help view covers every input group, outputs, import and export, and privac
   assert.match(help, /KPI strip/);
   assert.match(help, /Trajectory chart/);
   assert.match(help, /Load B minus Load A/);
+  assert.match(help, /ballistics-session-Ridge-308-v1\.json/);
+  assert.match(help, /saved profile names/);
+  assert.match(help, /_\+N/);
   assert.match(help, /ballistics-session-v1\.json/);
   assert.match(help, /256 KB/);
   assert.match(help, /Omit precise coordinates, keep place name/);
@@ -186,11 +189,11 @@ test("calculator shell markers remain so help cannot replace the cached app shel
 });
 
 test("service-worker cache version matches and every precache URL exists", () => {
-  assert.equal(CACHE_VERSION, "ballistics-static-v2.0.22");
-  assert.match(sw, /ballistics-static-v2\.0\.22/);
-  assert.match(pwa, /ballistics-static-v2\.0\.22/);
-  assert.equal(sw.includes("ballistics-static-v2.0.21"), false);
-  assert.equal(pwa.includes("ballistics-static-v2.0.21"), false);
+  assert.equal(CACHE_VERSION, "ballistics-static-v2.0.25");
+  assert.match(sw, /ballistics-static-v2\.0\.25/);
+  assert.match(pwa, /ballistics-static-v2\.0\.25/);
+  assert.equal(sw.includes("ballistics-static-v2.0.24"), false);
+  assert.equal(pwa.includes("ballistics-static-v2.0.24"), false);
   assert.equal(PRECACHE_URLS.includes("./js/table-scroll.js"), true);
   assert.equal(PRECACHE_URLS.includes("./js/help-view.js"), true);
   for (const url of PRECACHE_URLS) {

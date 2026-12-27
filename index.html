@@ -667,7 +667,7 @@
           <dt>Load profile / Delete profile</dt>
           <dd>Load converts the saved units into the units currently selected. A profile without units, or a corrupt profile, cannot be used to calculate.</dd>
           <dt>Download session / profiles (.json)</dt>
-          <dd>Writes <code>ballistics-session-v1.json</code> on this device. Weather coordinates are not included. Download writes form fields, in-memory profiles, and truing provenance. Session JSON is the persistence path because the app no longer keeps the setup in browser storage.</dd>
+          <dd>Writes a session JSON file on this device. The filename uses the saved profile names, for example <code>ballistics-session-Ridge-308-v1.json</code>. Several profiles are joined in saved order. If the joined names are too long, the filename keeps a prefix of those names and ends with a <code>_+N</code> suffix for the omitted count. If there are no profiles, or the names cannot be used in a filename, the file is <code>ballistics-session-v1.json</code>. Weather coordinates are not included. Download writes form fields, in-memory profiles, and truing provenance. Session JSON is the persistence path because the app no longer keeps the setup in browser storage.</dd>
           <dt>Import (.json)</dt>
           <dd>Reads a session file into memory. Import accepts schema version 1, at most 256 KB, at most 50 profiles, and a closed field list. Import does not restore latitude, longitude, place, or weather cache. Confirmed fetched weather is imported as manual weather. A bad, oversized, or unexpected file leaves the current session unchanged.</dd>
         </dl>

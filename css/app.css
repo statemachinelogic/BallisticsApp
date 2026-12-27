@@ -93,6 +93,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 1rem; }
   font-weight: 600;
 }
 .disclaimer, .help { color: var(--muted); }
+#sessionStatus { overflow-wrap: anywhere; }
 .status-error {
   color: var(--error);
   background: #f8ecec;
