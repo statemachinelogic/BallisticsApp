@@ -151,6 +151,12 @@ test("help view covers every input group, outputs, import and export, and privac
   assert.match(help, /not a firing solution/);
   assert.match(help, /KPI strip/);
   assert.match(help, /Trajectory chart/);
+  assert.match(help, /Target impact/);
+  assert.match(help, /IDPA or USPSA silhouette/);
+  assert.equal(help.includes("IPSC"), false);
+  assert.match(help, /Target impact plots Load A only/);
+  assert.match(help, /1, 2, or 3 MOA rings/);
+  assert.match(help, /Include wind drift/);
   assert.match(help, /Load B minus Load A/);
   assert.match(help, /ballistics-session-Ridge-308-v1\.json/);
   assert.match(help, /saved profile names/);
@@ -189,13 +195,14 @@ test("calculator shell markers remain so help cannot replace the cached app shel
 });
 
 test("service-worker cache version matches and every precache URL exists", () => {
-  assert.equal(CACHE_VERSION, "ballistics-static-v2.0.25");
-  assert.match(sw, /ballistics-static-v2\.0\.25/);
-  assert.match(pwa, /ballistics-static-v2\.0\.25/);
-  assert.equal(sw.includes("ballistics-static-v2.0.24"), false);
-  assert.equal(pwa.includes("ballistics-static-v2.0.24"), false);
+  assert.equal(CACHE_VERSION, "ballistics-static-v2.0.29");
+  assert.match(sw, /ballistics-static-v2\.0\.29/);
+  assert.match(pwa, /ballistics-static-v2\.0\.29/);
+  assert.equal(sw.includes("ballistics-static-v2.0.28"), false);
+  assert.equal(pwa.includes("ballistics-static-v2.0.28"), false);
   assert.equal(PRECACHE_URLS.includes("./js/table-scroll.js"), true);
   assert.equal(PRECACHE_URLS.includes("./js/help-view.js"), true);
+  assert.equal(PRECACHE_URLS.includes("./js/target-impact.js"), true);
   for (const url of PRECACHE_URLS) {
     if (url === "./") continue;
     assert.equal(fs.existsSync(new URL(`../${url.replace("./", "")}`, import.meta.url)), true, url);

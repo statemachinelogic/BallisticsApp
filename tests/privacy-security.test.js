@@ -21,6 +21,7 @@ import { calculateTrajectory } from "../engine/index.js";
 import { CASE_308 } from "./helpers.js";
 import { trajectoryChartSvg } from "../js/chart.js";
 import { buildPocketDopeSvg } from "../js/pocket.js";
+import { targetImpactSvg } from "../js/target-impact.js";
 
 function memoryStorage(initial = {}) {
   const map = new Map(Object.entries(initial));
@@ -314,6 +315,12 @@ test("chart and pocket markup escape interpolated labels and XML control charact
   }, [], {});
   assert.equal(pocket.includes("\u0001"), false);
   assert.match(pocket, /O&#39;Brien/);
+  const target = targetImpactSvg(
+    [{ range: 100, drop: 0, wind: 0 }, { range: 200, drop: 4, wind: 1 }],
+    { targetId: "idpa", zeroRange: 100, maxRange: 200, distanceUnit: "yd<img>", dropUnit: "in", sightHeight: 1.5 },
+  );
+  assert.equal(target.includes("<img>"), false);
+  assert.match(target, /yd&lt;img&gt;/);
 });
 
 test("imported truing records accept only the closed allowlist of known fields", () => {

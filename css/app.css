@@ -251,6 +251,36 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .chart-wrap { margin: 0.5rem 0 1rem; overflow-x: auto; }
 .traj-chart { width: 100%; height: auto; max-width: 100%; display: block; min-height: 220px; }
+.chart-panel { margin: 0.4rem 0 0.8rem; }
+.chart-tabs { margin: 0.2rem 0 0.7rem; }
+.chart-tabs .seg-btn { min-width: 8.2rem; }
+.target-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  margin: 0.2rem 0 0.55rem;
+}
+.target-control { display: flex; flex-direction: column; gap: 0.28rem; min-width: 0; }
+.target-control .seg { flex-wrap: wrap; }
+.target-control .seg-btn { min-width: 0; padding: 0.35rem 0.55rem; }
+.target-wrap { display: flex; justify-content: center; }
+.target-impact-svg {
+  width: min(100%, 540px);
+  height: auto;
+  max-width: 100%;
+  display: block;
+}
+.impact-mark:focus { outline: none; }
+.impact-mark:focus-visible circle {
+  stroke: #1f4e79;
+  stroke-width: 2;
+}
+.seg-btn:focus { outline: none; }
+.seg-btn:focus-visible {
+  outline: 2px solid #0b3a5c;
+  outline-offset: -2px;
+  z-index: 1;
+}
 
 .table-frame { margin: 0; }
 .table-scroll-hint {
@@ -442,11 +472,15 @@ details.notes summary { cursor: pointer; font-weight: 600; }
   .action-bar { margin: 1rem -0.75rem -0.75rem; }
   .action-bar button { flex: 1 1 auto; }
   table { min-width: 720px; }
+  .chart-tabs, .target-control .seg { width: 100%; }
+  .chart-tabs .seg-btn, .target-control .seg-btn { flex: 1 1 auto; }
+  .target-impact-svg { width: 100%; }
 }
 
 @media print {
   body { background: #fff; overflow: visible; }
-  .banner, #help-panel, #inputs-panel, #export-panel, .privacy, button, .shortcuts, .action-bar { display: none !important; }
+  .banner, #help-panel, #inputs-panel, #export-panel, .privacy, button, .shortcuts, .action-bar, .chart-tabs, .target-controls { display: none !important; }
+  .target-impact-svg, .traj-chart { max-width: 100%; }
   .panel { border: 0; padding: 0; }
   #results-panel { display: block !important; }
   body.help-open #calculator-view,

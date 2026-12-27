@@ -1,10 +1,11 @@
-const CACHE_VERSION = "ballistics-static-v2.0.25";
+const CACHE_VERSION = "ballistics-static-v2.0.29";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
   "./css/app.css",
   "./js/app.js",
   "./js/chart.js",
+  "./js/target-impact.js",
   "./js/escape.js",
   "./js/export.js",
   "./js/form-units.js",

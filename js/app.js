@@ -28,6 +28,7 @@ import { convertLinearDrop, convertTwistRate, isCalculationInput, presetOverwrit
 import { convertProfileToUnits, profileUnitsFromForm } from "./profiles.js";
 import { clockFromDegrees, degreesFromClock, presetById } from "./presets.js";
 import { trajectoryChartSvg } from "./chart.js";
+import { targetImpactSvg, targetPresetLabel } from "./target-impact.js";
 import { formatTruingProvenance, truingRecordFromSolution, truingSolverSummary } from "./truing-note.js";
 import { alignComparisonRows, chartSeriesFromDisplay, snapshotLoad } from "./compare.js";
 import { buildPocketDopeSvg } from "./pocket.js";
@@ -100,6 +101,10 @@ const state = {
   loadB: null,
   comparisonRows: [],
   localWeatherFilledAt: "",
+  vizTab: "trajectory",
+  targetPreset: "idpa",
+  groupMoa: 0,
+  includeWindDrift: false,
 };
 
 function field(id) {
@@ -491,6 +496,75 @@ function rowClass(row) {
   return "";
 }
 
+function impactRowsFromDisplay(rows) {
+  return (rows || []).map((row) => ({
+    range: row.rangeValue,
+    drop: row.dropValue,
+    wind: row.windValue,
+  }));
+}
+
+function visualizationMarkup(form, chart) {
+  const targetActive = state.vizTab === "target";
+  const windIsZero = !(Number(form.windSpeed) > 0);
+  const targetSvg = targetImpactSvg(impactRowsFromDisplay(
+    state.loadA && state.loadB ? state.loadA.displayRows : state.displayRows,
+  ), {
+    targetId: state.targetPreset,
+    groupMoa: state.groupMoa,
+    includeWind: state.includeWindDrift,
+    windIsZero,
+    distanceUnit: form.distanceUnit,
+    dropUnit: form.sightUnit,
+    zeroRange: Number(form.zeroRange),
+    maxRange: Number(form.maxRange),
+    sightHeight: Number(form.sightHeight),
+  });
+  const presetIdpa = state.targetPreset !== "uspsa";
+  const moa = Number(state.groupMoa) || 0;
+  const comparing = Boolean(state.loadA && state.loadB);
+  return `
+    <div class="chart-panel">
+      <div class="seg chart-tabs" role="tablist" aria-label="Results visualization">
+        <button type="button" class="seg-btn${targetActive ? "" : " is-active"}" role="tab" id="tabTrajectory" data-viz-tab="trajectory" aria-selected="${targetActive ? "false" : "true"}" aria-controls="chartView" tabindex="${targetActive ? "-1" : "0"}">Trajectory curve</button>
+        <button type="button" class="seg-btn${targetActive ? " is-active" : ""}" role="tab" id="tabTarget" data-viz-tab="target" aria-selected="${targetActive ? "true" : "false"}" aria-controls="targetView" tabindex="${targetActive ? "0" : "-1"}">Target impact</button>
+      </div>
+      <div id="chartView" class="chart-wrap" role="tabpanel" aria-labelledby="tabTrajectory"${targetActive ? " hidden" : ""}>${chart}</div>
+      <div id="targetView" class="target-view" role="tabpanel" aria-labelledby="tabTarget"${targetActive ? "" : " hidden"}>
+        <div class="target-controls">
+          <div class="target-control">
+            <span class="unit-label" id="targetPresetLabel">Target preset</span>
+            <div class="seg" role="radiogroup" aria-labelledby="targetPresetLabel">
+              <button type="button" class="seg-btn${presetIdpa ? " is-active" : ""}" role="radio" data-target-preset="idpa" aria-checked="${presetIdpa ? "true" : "false"}">${escapeHtml(targetPresetLabel("idpa", form.distanceUnit))}</button>
+              <button type="button" class="seg-btn${presetIdpa ? "" : " is-active"}" role="radio" data-target-preset="uspsa" aria-checked="${presetIdpa ? "false" : "true"}">${escapeHtml(targetPresetLabel("uspsa", form.distanceUnit))}</button>
+            </div>
+          </div>
+          <div class="target-control">
+            <span class="unit-label" id="groupMoaLabel">Group size (MOA rings)</span>
+            <div class="seg" role="radiogroup" aria-labelledby="groupMoaLabel">
+              <button type="button" class="seg-btn${moa === 0 ? " is-active" : ""}" role="radio" data-group-moa="0" aria-checked="${moa === 0 ? "true" : "false"}">Off</button>
+              <button type="button" class="seg-btn${moa === 1 ? " is-active" : ""}" role="radio" data-group-moa="1" aria-checked="${moa === 1 ? "true" : "false"}">1 MOA</button>
+              <button type="button" class="seg-btn${moa === 2 ? " is-active" : ""}" role="radio" data-group-moa="2" aria-checked="${moa === 2 ? "true" : "false"}">2 MOA</button>
+              <button type="button" class="seg-btn${moa === 3 ? " is-active" : ""}" role="radio" data-group-moa="3" aria-checked="${moa === 3 ? "true" : "false"}">3 MOA</button>
+            </div>
+          </div>
+          <div class="target-control">
+            <span class="unit-label" id="windDriftLabel">Wind drift</span>
+            <div class="seg" role="radiogroup" aria-labelledby="windDriftLabel">
+              <button type="button" class="seg-btn${state.includeWindDrift ? "" : " is-active"}" role="radio" data-wind-drift="centerline" aria-checked="${state.includeWindDrift ? "false" : "true"}">Centerline (vertical only)</button>
+              <button type="button" class="seg-btn${state.includeWindDrift ? " is-active" : ""}" role="radio" data-wind-drift="include" aria-checked="${state.includeWindDrift ? "true" : "false"}">Include wind drift</button>
+            </div>
+          </div>
+        </div>
+        <p class="help" id="targetWindNote">${windIsZero ? "Wind is 0, so impacts stay on the centerline." : (state.includeWindDrift ? "Impacts include calculated wind drift." : "Centerline view uses vertical drop only. Switch to Include wind drift to shift impacts by the calculated drift.")}</p>
+        ${comparing ? `<p class="help" id="targetCompareNote">Target impact plots Load A only.</p>` : ""}
+        <div class="chart-wrap target-wrap">${targetSvg}</div>
+        <p class="help">Point of aim is the vital-zone center. Impacts use the calculated drop${state.includeWindDrift ? " and wind drift" : ""}. Distances follow the selected US or Metric units. Group rings scale with range. The muzzle starts about one sight-height below the line of sight and is omitted from the plotted marks.</p>
+      </div>
+    </div>
+  `;
+}
+
 function comparisonChartRows() {
   if (!state.loadA || !state.loadB) return {};
   return {
@@ -638,8 +712,8 @@ function renderResult(result, form) {
       <div class="kpi"><span class="k">${escapeHtml(lateral.kpi)}</span><span class="v">${wind ? `${maxWind.windHold || "0"}` : "none"}</span></div>
       ${result.truingProvenance ? `<div class="kpi"><span class="k">Truing</span><span class="v">${escapeHtml(result.truingProvenance)}</span></div>` : ""}
     </div>
-    <div class="chart-wrap">${chart}</div>
-    <p class="help">Chart drop is signed: negative is above the line of sight, positive is below.${escapeHtml(lateral.note || " No wind is entered, so the chart shows drop only.")}</p>
+    ${visualizationMarkup(form, chart)}
+    <p class="help" id="chartHelp"${state.vizTab === "target" ? " hidden" : ""}>Chart drop is signed: negative is above the line of sight, positive is below.${escapeHtml(lateral.note || " No wind is entered, so the chart shows drop only.")}</p>
     <h3>Range table</h3>
     <p class="help">Drop is relative to the line of sight. Positive drop is below the line of sight. Come-up clicks use ${escapeHtml(clickLabel)}. Ranges are ${form.distanceBasis === "horizontal" ? "horizontal" : "line-of-sight"}.${Math.abs(Number(form.shootingAngle || 0)) > 0.05 ? " On an inclined shot the level-zero range is marked “level zero”; drop at that range is not necessarily zero." : ""}</p>
     <div class="legend">
@@ -717,6 +791,127 @@ ${escapeHtml(result.estimateStatement)}</div>
   $("export-panel").hidden = false;
   renderComparison();
   refreshTableScrollCues();
+}
+
+function selectedTabSelector() {
+  return state.vizTab === "target" ? "#tabTarget" : "#tabTrajectory";
+}
+
+function radioSelector(radio) {
+  if (!radio) return null;
+  if (radio.hasAttribute("data-target-preset")) {
+    return `[data-target-preset="${radio.getAttribute("data-target-preset")}"]`;
+  }
+  if (radio.hasAttribute("data-group-moa")) {
+    return `[data-group-moa="${radio.getAttribute("data-group-moa")}"]`;
+  }
+  if (radio.hasAttribute("data-wind-drift")) {
+    return `[data-wind-drift="${radio.getAttribute("data-wind-drift")}"]`;
+  }
+  return null;
+}
+
+function rerenderVisualization(focusSelector) {
+  if (!state.lastResult) return;
+  const active = document.activeElement;
+  const focusKey = !focusSelector && active && $("resultCard").contains(active)
+    ? {
+      tab: active.getAttribute("data-viz-tab"),
+      preset: active.getAttribute("data-target-preset"),
+      moa: active.getAttribute("data-group-moa"),
+      wind: active.getAttribute("data-wind-drift"),
+    }
+    : null;
+  renderResult(state.lastResult, state.lastResult.displayForm || readForm());
+  const selector = focusSelector
+    || (focusKey?.tab
+      ? selectedTabSelector()
+      : focusKey?.preset
+        ? `[data-target-preset="${focusKey.preset}"]`
+        : focusKey?.moa != null
+          ? `[data-group-moa="${focusKey.moa}"]`
+          : focusKey?.wind
+            ? `[data-wind-drift="${focusKey.wind}"]`
+            : null);
+  const next = selector ? $("resultCard").querySelector(selector) : null;
+  if (next) next.focus();
+}
+
+function onResultCardClick(event) {
+  const tab = event.target.closest("[data-viz-tab]");
+  if (tab) {
+    state.vizTab = tab.getAttribute("data-viz-tab") === "target" ? "target" : "trajectory";
+    rerenderVisualization(selectedTabSelector());
+    return;
+  }
+  const preset = event.target.closest("[data-target-preset]");
+  if (preset) {
+    state.targetPreset = preset.getAttribute("data-target-preset") === "uspsa" ? "uspsa" : "idpa";
+    rerenderVisualization(radioSelector(preset));
+    return;
+  }
+  const moa = event.target.closest("[data-group-moa]");
+  if (moa) {
+    const value = Number(moa.getAttribute("data-group-moa"));
+    state.groupMoa = value === 1 || value === 2 || value === 3 ? value : 0;
+    rerenderVisualization(radioSelector(moa));
+    return;
+  }
+  const wind = event.target.closest("[data-wind-drift]");
+  if (wind) {
+    state.includeWindDrift = wind.getAttribute("data-wind-drift") === "include";
+    rerenderVisualization(radioSelector(wind));
+  }
+}
+
+function setActiveImpactMark(marks, index) {
+  marks.forEach((mark, i) => mark.setAttribute("tabindex", i === index ? "0" : "-1"));
+  marks[index]?.focus();
+}
+
+function onResultCardKeydown(event) {
+  const mark = event.target.closest(".impact-mark");
+  if (mark && ["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+    const marks = [...$("resultCard").querySelectorAll(".impact-mark")];
+    const index = marks.indexOf(mark);
+    if (index < 0 || marks.length === 0) return;
+    event.preventDefault();
+    let nextIndex = index;
+    if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = marks.length - 1;
+    else if (event.key === "ArrowDown") nextIndex = Math.min(marks.length - 1, index + 1);
+    else nextIndex = Math.max(0, index - 1);
+    setActiveImpactMark(marks, nextIndex);
+    return;
+  }
+  const tab = event.target.closest("[role='tab']");
+  if (tab && (event.key === "ArrowRight" || event.key === "ArrowLeft" || event.key === "Home" || event.key === "End")) {
+    event.preventDefault();
+    if (event.key === "Home") state.vizTab = "trajectory";
+    else if (event.key === "End") state.vizTab = "target";
+    else state.vizTab = state.vizTab === "trajectory" ? "target" : "trajectory";
+    rerenderVisualization(selectedTabSelector());
+    return;
+  }
+  const radio = event.target.closest("[role='radio']");
+  if (!radio || !["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+  const group = radio.closest("[role='radiogroup']");
+  if (!group) return;
+  const radios = [...group.querySelectorAll("[role='radio']")];
+  const index = radios.indexOf(radio);
+  if (index < 0) return;
+  event.preventDefault();
+  let next = radio;
+  if (event.key === "Home") next = radios[0];
+  else if (event.key === "End") next = radios[radios.length - 1];
+  else {
+    const delta = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1;
+    next = radios[(index + delta + radios.length) % radios.length];
+  }
+  next.click();
+  const selector = radioSelector(next);
+  const focused = selector ? $("resultCard").querySelector(selector) : null;
+  if (focused) focused.focus();
 }
 
 function calculate() {
@@ -1276,6 +1471,15 @@ function downloadPocket() {
 }
 
 function bind() {
+  $("resultCard").addEventListener("click", onResultCardClick);
+  $("resultCard").addEventListener("keydown", onResultCardKeydown);
+  $("resultCard").addEventListener("focusin", (event) => {
+    const mark = event.target.closest(".impact-mark");
+    if (!mark) return;
+    const marks = [...$("resultCard").querySelectorAll(".impact-mark")];
+    const index = marks.indexOf(mark);
+    if (index >= 0) marks.forEach((item, i) => item.setAttribute("tabindex", i === index ? "0" : "-1"));
+  });
   document.querySelectorAll("#inputs-panel input, #inputs-panel select").forEach((el) => {
     el.addEventListener("input", () => {
       if (el.id === "clickValue") {
@@ -1525,6 +1729,10 @@ function resetInputs({ keepProfiles = true } = {}) {
   state.loadA = null;
   state.loadB = null;
   state.comparisonRows = [];
+  state.vizTab = "trajectory";
+  state.targetPreset = "idpa";
+  state.groupMoa = 0;
+  state.includeWindDrift = false;
   $("compareStatus").textContent = "";
   clearResults();
   refreshProfiles();
