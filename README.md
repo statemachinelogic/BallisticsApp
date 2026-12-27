@@ -1,3 +1,5 @@
+A live version of the app is hosted at [https://ballistics.statemachinelogicllc.com](https://ballistics.statemachinelogicllc.com).
+
 # Trajectory calculator
 
 Local-first 3DOF trajectory calculator. It estimates where a bullet is expected to be at chosen distances. It is not a firing solution.
